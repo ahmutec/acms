@@ -63,7 +63,7 @@ td{border-bottom:1px solid #e6eee8;padding:8px 9px;vertical-align:top}tr:last-ch
 <div id="toast"></div>
 <script>
 
-const API_URL = 'https://script.google.com/macros/s/AKfycbwp0h9vtaax_pqf_jk_PXRGk0IqyL9JOQKWatSznYEv244y7AYOhmHpVFciSV7REcQY/exec';   // GitHub Pages mode: paste the Apps Script web-app /exec URL here. Leave '' when the page is served by Apps Script itself.
+const API_URL = 'https://script.google.com/macros/s/AKfycbw5aXUqoSEDAzrKhzD935Rb02rs242G-wd6Y9deBa6eLKm7M1_OUj-dtUxJlzo_x4qi/exec';   // GitHub Pages mode: paste the Apps Script web-app /exec URL here. Leave '' when the page is served by Apps Script itself.
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = { get(k){ try{return sessionStorage.getItem(k)||'';}catch(e){return '';} }, set(k,v){ try{sessionStorage.setItem(k,v);}catch(e){} }, del(k){ try{sessionStorage.removeItem(k);}catch(e){} } };

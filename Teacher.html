@@ -131,7 +131,7 @@ table.g td, table.g th { user-select: text; -webkit-user-select: text; }
 <div id="toast" class="hidden"></div>
 
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbwp0h9vtaax_pqf_jk_PXRGk0IqyL9JOQKWatSznYEv244y7AYOhmHpVFciSV7REcQY/exec';   // GitHub Pages mode only: paste the Apps Script /exec URL; leave empty inside Apps Script
+const API_URL = 'https://script.google.com/macros/s/AKfycbw5aXUqoSEDAzrKhzD935Rb02rs242G-wd6Y9deBa6eLKm7M1_OUj-dtUxJlzo_x4qi/exec';   // GitHub Pages mode only: paste the Apps Script /exec URL; leave empty inside Apps Script
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ss = { get(k){ try{return sessionStorage.getItem(k)||'';}catch(e){return '';} }, set(k,v){ try{sessionStorage.setItem(k,v);}catch(e){} }, del(k){ try{sessionStorage.removeItem(k);}catch(e){} } };
