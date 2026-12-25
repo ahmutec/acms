@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Awolia College · Students</title>
+<style>html,body{height:100%;margin:0}body{display:flex;flex-direction:column;font-family:system-ui,sans-serif}
+nav{background:#055232;border-bottom:4px solid #10a85c;display:flex;flex-wrap:wrap;gap:6px;padding:8px;align-items:center}
+nav b{color:#fff;margin-right:auto}nav a{color:#fff;text-decoration:none;font-weight:700;padding:8px 14px;border-radius:10px}
+nav a[hidden]{display:none}nav a.on{background:#fff;color:#111}iframe{flex:1;border:0;width:100%}details{position:relative;color:#fff;font-weight:700}summary{cursor:pointer;padding:8px 14px;list-style:none}details div{position:absolute;z-index:5;background:#055232;border-radius:10px;padding:6px;min-width:180px}details div a{display:block}</style></head>
+<body><nav><b>Awolia College · Students</b><a href="#Home" data-u="dash_student.html">Home</a><a href="#Transcript" data-u="transcript.html">Transcript</a><a href="#Marklist" data-u="cca.html">Marklist &amp; Attendance</a><a href="#Application" data-u="registration.html#apply">Online Admission</a></nav><iframe title="Students"></iframe>
+<script>
+const tabs=[...document.querySelectorAll('[data-u]')];
+function show(){const t=tabs.find(a=>a.hash===location.hash&&!a.hidden)||tabs[0];tabs.forEach(a=>a.classList.toggle('on',a===t));document.querySelector('iframe').src=t.dataset.u}
+
+document.querySelector('iframe').addEventListener('load',e=>{try{const d=e.target.contentDocument;if(/(Degree|DipR|DipEx)\.html/.test(d.location.pathname))return;const c=d.createElement('style');c.textContent='header a,header img,header .t1,header .t2,header h1,#tb{display:none!important}';d.head.appendChild(c)}catch(x){}});
+addEventListener('hashchange',show);
+const app=tabs.find(a=>a.hash==='#Application');app.hidden=true;show();
+fetch('https://script.google.com/macros/s/AKfycbwp0h9vtaax_pqf_jk_PXRGk0IqyL9JOQKWatSznYEv244y7AYOhmHpVFciSV7REcQY/exec',{method:'POST',body:JSON.stringify({action:'rg_config'})}).then(r=>r.json()).then(r=>{app.hidden=!(r.ok&&r.data.appOpen);if(!app.hidden&&location.hash==='#Application')show()}).catch(()=>{});
+</script></body></html>

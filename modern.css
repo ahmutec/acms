@@ -1,0 +1,12 @@
+/* Awolia theme: colours taken from the campus building. Screen only, printing is unchanged. */
+@media screen {
+:root{--green:#08874a;--green-d:#055232;--green-m:#10a85c;--green-l:#e3f5ea;--green-f:#055232;
+  --bg:#eef5fc;--line:#d3e2f0;--ink:#12261d;--gold:#b7860b;--r:18px;--shadow:0 10px 30px rgba(5,82,50,.10)}
+body{background:linear-gradient(180deg,#d9eafb 0,#eef5fc 320px,#f7fafd 100%) fixed;color:var(--ink)}
+header.top{background:linear-gradient(100deg,#055232,#10a85c);border-bottom:4px solid #fff;box-shadow:var(--shadow)}
+button,.btn,.sbtn,input,select,textarea{border-radius:11px}
+button,.btn,a.nav{transition:filter .15s,transform .15s}
+button:hover:not(:disabled),.btn:hover,a.nav:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.card{border-radius:18px;box-shadow:var(--shadow);border:1px solid var(--line)}
+:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+}
