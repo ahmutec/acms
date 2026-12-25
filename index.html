@@ -1,38 +1,38 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Awolia College · Academic Portal</title>
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#055232">
-<link rel="icon" href="aw.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Noto+Kufi+Arabic:wght@500&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="hero-s.webp" media="(max-width:700px)" fetchpriority="high">
+<link rel="preload" as="image" href="hero.webp" media="(min-width:701px)" fetchpriority="high">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#ffffff">
+<link rel="icon" href="aw.png"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box;margin:0}
-body{font-family:Outfit,system-ui,sans-serif;background:#eef5fc;color:#12261d;min-height:100vh;display:flex;flex-direction:column}
-.hero{position:relative;min-height:68vh;background:url(img.webp) center/cover;display:flex;flex-direction:column;justify-content:space-between;padding:18px clamp(16px,5vw,64px) 90px;color:#fff}
-.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,45,28,.92),rgba(3,45,28,.62) 55%,rgba(3,45,28,.2))}
-.hero>*{position:relative}
-.brand{display:flex;align-items:center;gap:12px;font-weight:600;font-size:1.15rem}
-.brand img{width:52px;height:52px;border-radius:50%;border:3px solid #fff}
-h1{font-size:clamp(2.1rem,6vw,4.2rem);line-height:1.05;max-width:13ch;margin:40px 0 14px}
-.hero p{font-size:1.1rem;max-width:44ch}
-.ar{font-family:'Noto Kufi Arabic',sans-serif;margin-top:8px}
-nav{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;width:min(1080px,92%);margin:-60px auto 40px}
-nav a{background:#fff;border-radius:22px 22px 6px 6px;border-bottom:6px solid #10a85c;padding:24px;text-decoration:none;color:inherit;box-shadow:0 16px 40px rgba(5,82,50,.16);transition:transform .18s}
-nav a:hover{transform:translateY(-6px)}
-nav b{display:block;font-size:1.5rem;color:#055232;margin-bottom:6px}
-a:focus-visible{outline:3px solid #f2b705;outline-offset:3px}
-footer{margin-top:auto;background:#055232;color:#fff;padding:22px;display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:center}
+html,body{height:100%}
+body{font-family:system-ui,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;color:#10261b;background:#fff}
+header{position:relative;z-index:2;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px clamp(14px,4vw,48px)}
+/* scalloped edge, like the college roof line */
+header::after{content:"";position:absolute;left:0;right:0;top:100%;height:14px;background:radial-gradient(circle at 18px 14px,transparent 11px,#fff 12px) 0 0/36px 14px repeat-x}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.2rem;color:#055232}
+.brand img{width:46px;height:46px;border-radius:12px}
+nav{display:flex;gap:4px;background:#e8f5ee;padding:5px;border-radius:999px}
+nav a{padding:10px 20px;border-radius:999px;text-decoration:none;font-weight:700;color:#055232}
+nav a:hover{background:#fff}
+nav a[aria-current]{background:#08874a;color:#fff}
+a:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+main{flex:1;min-height:420px;position:relative;display:flex;align-items:flex-end;padding:clamp(14px,4vw,48px);background:#9fc7ad url(data:image/webp;base64,UklGRsIAAABXRUJQVlA4ILYAAACQBACdASoYABAAPu1iqU2ppaOiMAgBMB2JbAC7H8BcARQYnMN/ekqPJjDDDHAAzLZ/5Z3/wWOSyUsMYTnBxQSVc2P81BrP7KAm1+eNsA0QPTptWmMwKIbGBVQO3pwjurPH7Nj+8sQkB623GjnevbuV8uavG6mVLRCn9Fq95D2NYDd9OKrqlsimNkfzvRiMwr6F2o04XT5dH+AOBL5G9JC6h8ZKzWE58e8w9T5FQUgfcX4lmHAAAA==) center/cover}
+main picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 40%}
+.panel{position:relative;background:rgba(5,62,38,.94);color:#fff;border-radius:28px 28px 28px 6px;padding:clamp(20px,3vw,36px);max-width:460px}
+h1{font-size:clamp(1.8rem,4vw,3rem);line-height:1.1;margin-bottom:10px}
+footer{background:#055232;color:#fff;padding:12px;display:flex;flex-wrap:wrap;gap:6px 26px;justify-content:center;font-size:.9rem}
 footer a{color:#fff}
-@media(prefers-reduced-motion:reduce){nav a{transition:none}}
+@media(max-width:700px){header{justify-content:center}nav{width:100%;justify-content:space-between}nav a{padding:9px 11px;font-size:.9rem}.panel{max-width:100%;width:100%}}
 </style></head><body>
-<header class="hero">
-  <div class="brand"><img src="aw.png" alt="">Awolia College</div>
-  <div><h1>Students online portal</h1><p>Department of Arabic Language &amp; Literature</p>
-  </div>
+<header>
+  <div class="brand"><img src="aw.png" alt="" width="46" height="46">Awolia College</div>
+  <nav aria-label="Main"><a href="index.html" aria-current="page">Home</a><a href="students.html">Students</a><a href="teachers.html">Teachers</a><a href="admin.html">Admin</a></nav>
 </header>
-<nav aria-label="Portals">
-  <a href="students.html"><b>Students</b>Results, attendance and admission</a>
-  <a href="teachers.html"><b>Teachers</b>Marklist and attendance</a>
-  <a href="admin.html"><b>Admin</b>Records, users and settings</a>
-</nav>
+<main>
+  <picture><source media="(max-width:700px)" srcset="hero-s.webp"><img src="hero.webp" alt="Awolia College building" fetchpriority="high"></picture>
+</main>
 <footer><span>© 2024 Ahmu-Tec</span><a href="tel:+251912668787">+251 912 66 87 87</a><a href="mailto:abuhanifa0915@gmail.com">abuhanifa0915@gmail.com</a></footer>
 </body></html>
