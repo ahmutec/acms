@@ -9,4 +9,7 @@ button,.btn,a.nav{transition:filter .15s,transform .15s}
 button:hover:not(:disabled),.btn:hover,a.nav:hover{filter:brightness(1.07);transform:translateY(-1px)}
 .card{border-radius:18px;box-shadow:var(--shadow);border:1px solid var(--line)}
 :focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+/* same building background as the admin page */
+body{background:#dff0e6 !important}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.80),rgba(223,240,230,.74)),url("img.webp") center/cover no-repeat}
 }

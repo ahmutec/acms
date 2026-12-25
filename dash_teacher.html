@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script src="config.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Teacher dashboard · Awolia College</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -63,7 +63,7 @@ td{border-bottom:1px solid #e6eee8;padding:8px 9px;vertical-align:top}tr:last-ch
 <div id="toast"></div>
 <script>
 
-const API_URL = 'https://script.google.com/macros/s/AKfycbw5aXUqoSEDAzrKhzD935Rb02rs242G-wd6Y9deBa6eLKm7M1_OUj-dtUxJlzo_x4qi/exec';   // GitHub Pages mode: paste the Apps Script web-app /exec URL here. Leave '' when the page is served by Apps Script itself.
+const API_URL = window.ARMS_API;   // GitHub Pages mode: paste the Apps Script web-app /exec URL here. Leave '' when the page is served by Apps Script itself.
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = { get(k){ try{return sessionStorage.getItem(k)||'';}catch(e){return '';} }, set(k,v){ try{sessionStorage.setItem(k,v);}catch(e){} }, del(k){ try{sessionStorage.removeItem(k);}catch(e){} } };
@@ -145,6 +145,14 @@ async function load() {
 }
 if (store.get(TK)) load(); else show(false);
 
+</script>
+<script>/* Home -> index.html */
+(function(){if(window!==top)return;var go=function(){location.href='index.html'};
+document.addEventListener('click',function(e){var t=e.target.closest('[data-pg="home"]');if(t&&e.isTrusted){e.preventDefault();e.stopImmediatePropagation();go()}},true);
+var b=document.createElement('a');b.href='index.html';b.textContent='🏠 Home';b.id='goHome';
+b.style.cssText='position:fixed;left:14px;bottom:14px;z-index:9999;background:#055232;color:#fff;padding:10px 16px;border-radius:999px;font:700 14px system-ui;text-decoration:none;box-shadow:0 4px 14px #0004';
+var s=document.createElement('style');s.textContent='@media print{#goHome{display:none!important}}';document.head.appendChild(s);document.body.appendChild(b);
+setInterval(function(){var has=[].some.call(document.querySelectorAll('a[href="index.html"]:not(#goHome),[data-pg="home"]'),function(x){return x.offsetParent});b.style.display=has?'none':''},700)})();
 </script>
 </body>
 </html>
