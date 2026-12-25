@@ -32,6 +32,7 @@
     function build() {
       list.innerHTML = '';
       Array.prototype.forEach.call(sel.options, function (o, i) {
+        if (o.hidden) return;
         var li = document.createElement('li'); li.setAttribute('role', 'option'); li.dataset.i = i;
         li.className = 'cs-item' + (i === sel.selectedIndex ? ' on' : '');
         li.innerHTML = '<span class="cs-chk">✓</span><span class="cs-txt"></span>';
@@ -55,7 +56,7 @@
       sync(); closeAll();
       sel.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    new MutationObserver(function () { build(); }).observe(sel, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['disabled'] });
+    new MutationObserver(function () { build(); }).observe(sel, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['disabled', 'hidden'] });
     setInterval(sync, 500);                         // the page sets .value from code: keep the label in step
     build();
   }

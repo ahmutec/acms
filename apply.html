@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Application · طلب التسجيل</title>
+<style>body{font:15px system-ui,sans-serif;max-width:520px;margin:auto;padding:16px}label{display:block;margin:10px 0}input,select{display:block;width:100%;box-sizing:border-box;padding:9px}fieldset{border:0;padding:0}</style>
+<body><h2>Application · طلب التسجيل</h2><p id="step"></p><form id="f"></form><p id="msg" role="status"></p>
+<p><button class="btn" id="back" type="button">Back · السابق</button> <button class="btn" id="next" type="button">Next · التالي</button></p>
+<script src="config.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+const STEPS=[
+ ['Program · البرنامج',[['program','Program · البرنامج',['degree:Degree','diploma_regular:Diploma (Regular)','diploma_extension:Diploma (Weekend)']]]],
+ ['Personal · البيانات الشخصية',[['first','First name · الاسم*'],['middle','Father name · اسم الأب'],['last','Grandfather name · اسم الجد*'],['nameAr','Name in Arabic · الاسم بالعربية'],['sex','Sex · الجنس*',[':','Male:Male · ذكر','Female:Female · أنثى']],['dob','Date of birth · تاريخ الميلاد','date'],['pob','Place of birth · مكان الميلاد']]],
+ ['Contact · الاتصال',[['phone','Phone · الهاتف*','tel'],['email','E-mail · البريد','email'],['subCity','Sub city · المنطقة'],['woreda','Woreda · الوريدا'],['houseNo','House no · رقم المنزل']]],
+ ['Education · التعليم',[['g10Score','Grade 10 score · درجة الصف 10'],['g10Year','Grade 10 year · سنته'],['g12Score','Grade 12 score · درجة الصف 12'],['g12Year','Grade 12 year · سنته']]],
+ ['Documents · المستندات',[['photo','Photo · الصورة*','file'],['doc','Documents, PDF or image, max 10 MB · المستندات','file']]]];
+$('f').innerHTML=STEPS.map(([,fs])=>'<fieldset hidden>'+fs.map(([n,l,t])=>'<label>'+l+(Array.isArray(t)?'<select name="'+n+'">'+t.map(o=>{const[v,x]=o.split(':');return '<option value="'+v+'">'+(x||'—')+'</option>'}).join('')+'</select>':'<input name="'+n+'" type="'+(t||'text')+'"'+(n==='photo'?' accept="image/*"':n==='doc'?' accept="application/pdf,image/jpeg,image/png"':'')+'>')+'</label>').join('')+'</fieldset>').join('');
+let at=0,ref='',photoDone=false;
+const sets=[...$('f').children], v=n=>$('f').elements[n].value.trim();
+function show(){sets.forEach((s,i)=>s.hidden=i!==at);$('step').textContent=(at+1)+' / '+STEPS.length+' — '+STEPS[at][0];$('back').disabled=!at||!!ref;$('next').textContent=at===STEPS.length-1?'Submit · إرسال':'Next · التالي'}
+async function api(o){const r=await(await fetch(window.ARMS_API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(o)})).json();if(!r.ok)throw Error(r.error);return r.data}
+const read=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
+async function small(file){const img=await createImageBitmap(file),c=document.createElement('canvas');c.width=300;c.height=400;
+  const k=Math.max(300/img.width,400/img.height),w=img.width*k,h=img.height*k;c.getContext('2d').drawImage(img,(300-w)/2,(400-h)/2,w,h);return c.toDataURL('image/jpeg',.75)}
+$('back').onclick=()=>{at--;show()};
+$('next').onclick=async()=>{
+  const miss=STEPS[at][1].some(([n,l])=>l.endsWith('*')&&!$('f').elements[n].value);
+  if(miss)return $('msg').textContent='Fill the fields marked * · املأ الحقول المطلوبة';
+  $('msg').textContent='';
+  if(at<STEPS.length-1){at++;return show()}
+  const doc=$('f').elements.doc.files[0];
+  if(doc&&doc.size>10485760)return $('msg').textContent='Maximum 10 MB · الحد الأقصى 10 ميغابايت';
+  $('next').disabled=true;$('msg').textContent='Sending… · جارٍ الإرسال';
+  try{
+    const phone=v('phone');
+    if(!ref){const o={action:'rg_apply'};for(const e of $('f').elements)if(e.name&&e.type!=='file')o[e.name]=e.value.trim();ref=(await api(o)).refNo}
+    if(!photoDone){await api({action:'rg_upload',ref,phone,kind:'photo',data:await small($('f').elements.photo.files[0])});photoDone=true}
+    if(doc)await api({action:'rg_upload',ref,phone,kind:'document',data:await read(doc)});
+    $('f').hidden=$('back').hidden=$('next').hidden=true;$('msg').textContent='Received. Your reference number · رقم الطلب: '+ref;
+  }catch(e){$('msg').textContent=(ref?ref+' — ':'')+e.message;$('next').disabled=false;show()}
+};
+show();
+</script><link rel="stylesheet" href="ui.css">

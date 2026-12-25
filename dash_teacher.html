@@ -71,8 +71,8 @@ function ttShow(t, me) {
   if (!t) return;
   let box = document.getElementById('ttBox');
   if (!box) { box = document.createElement('div'); box.id = 'ttBox'; box.style.cssText = 'overflow-x:auto;padding:12px'; document.querySelector('main').after(box); }
-  const D = ['ሰኞ', 'ማክሰኞ', 'ረቡዕ', 'ሐሙስ', 'ዓርብ', 'ቅዳሜ', 'እሁድ'], h = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
-  box.innerHTML = '<h2>ሳምንታዊ ክፍለጊዜ</h2>' + Object.keys(t.grid).sort().map(c => '<h3>' + h(c) + '</h3><table border="1" style="border-collapse:collapse;width:100%;background:#fff;color:#111"><tr><th>ሰዓት</th>' + t.set.days.map(i => '<th>' + D[i] + '</th>').join('') + '</tr>' +
+  const D = ['Monday · الإثنين', 'Tuesday · الثلاثاء', 'Wednesday · الأربعاء', 'Thursday · الخميس', 'Friday · الجمعة', 'Saturday · السبت', 'Sunday · الأحد'], h = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+  box.innerHTML = '<h2>Weekly periods · الحصص الأسبوعية</h2>' + Object.keys(t.grid).sort().map(c => '<h3>' + h(c) + '</h3><table border="1" style="border-collapse:collapse;width:100%;background:#fff;color:#111"><tr><th>Time · الوقت</th>' + t.set.days.map(i => '<th>' + D[i] + '</th>').join('') + '</tr>' +
     t.times.map((tm, p) => '<tr><td>' + tm + '</td>' + t.set.days.map(i => { const x = t.grid[c][i + '-' + p]; return x ? '<td' + (x.t === me ? ' style="background:#ffe566;font-weight:700"' : '') + '>' + h(x.c) + '<br><small>' + h(x.n) + '</small></td>' : '<td></td>'; }).join('') + '</tr>').join('') + '</table>').join('');
 }
 function api(req) {
@@ -154,5 +154,6 @@ b.style.cssText='position:fixed;left:14px;bottom:14px;z-index:9999;background:#0
 var s=document.createElement('style');s.textContent='@media print{#goHome{display:none!important}}';document.head.appendChild(s);document.body.appendChild(b);
 setInterval(function(){var has=[].some.call(document.querySelectorAll('a[href="index.html"]:not(#goHome),[data-pg="home"]'),function(x){return x.offsetParent});b.style.display=has?'none':''},700)})();
 </script>
+<link rel="stylesheet" href="ui.css"><script src="ui.js"></script>
 </body>
 </html>

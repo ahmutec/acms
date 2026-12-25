@@ -1,0 +1,27 @@
+:root{--ui:#0b6b36;--ui-h:#084f28;--ui-t:#fff}
+.btn,.sbtn,button.pri,#topnav>button,#topnav>a,#topnav .ddT,.tabs button,#regNav a,#actSel{
+ background:var(--ui)!important;color:var(--ui-t)!important;border:1px solid var(--ui)!important;border-radius:8px!important;
+ padding:8px 14px!important;cursor:pointer;text-decoration:none;transition:background .15s}
+.btn:hover,.sbtn:hover,#topnav>button:hover,#topnav>a:hover,#topnav .ddT:hover,.tabs button:hover,#regNav a:hover,#actSel:hover{background:var(--ui-h)!important}
+#topnav>.on,#topnav .dd.on .ddT,.tabs button.on{background:var(--ui-h)!important;box-shadow:inset 0 -3px #b8892a}
+:is(button,a,select):focus-visible{outline:3px solid #b8892a;outline-offset:2px}
+button:disabled{opacity:.6;cursor:wait}
+[aria-busy=true]::after{content:"";display:inline-block;width:1em;height:1em;margin-inline-start:8px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:uispin .7s linear infinite}
+@keyframes uispin{to{transform:rotate(1turn)}}
+#regNav{display:flex;flex-wrap:wrap;gap:6px;padding:10px}
+@media(min-width:900px){
+ body.vnav{padding-inline-start:240px}
+ body.vnav #topnav{position:fixed!important;inset-block:0;inset-inline-start:0;width:240px;display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;gap:6px;padding:12px;overflow-y:auto;z-index:50}
+ body.vnav #topnav>*{text-align:start;width:100%;box-sizing:border-box;flex:none}
+ body.vnav #topnav .burger{display:none}
+}
+@media print{body.vnav{padding:0}#regNav,#actSel{display:none!important}}
+.pgSel{display:block;width:100%;margin-bottom:6px;padding:8px;border-radius:8px}
+#topnav [data-pg=tc1],#topnav [data-pg=tc2],#topnav [data-pg=tc3],#topnav [data-pg=tc5]{display:none!important}
+body.embed #topnav,body.embed header,body.embed footer{display:none!important}
+body.embed{padding:0!important}
+#regFrame{display:none;width:100%;height:calc(100vh - 80px);border:0}
+body.framed>*:not(#regNav):not(#regFrame){display:none!important}
+body.framed #regFrame{display:block}
+.ld-spin{display:inline-block;width:1em!important;height:1em!important;border:2px solid currentColor!important;border-right-color:transparent!important;border-radius:50%!important;animation:uispin .7s linear infinite!important}
+.stPhoto{width:36px;height:48px;object-fit:cover;vertical-align:middle;margin-inline-end:6px;border-radius:4px}

@@ -59,7 +59,7 @@ td{border-bottom:1px solid #e6eee8;padding:8px 9px;vertical-align:top}tr:last-ch
 <main>
 <div class="tabs" id="tb"></div>
 <section id="s_apply"><div class="card"><h2>New student application</h2><div id="cfgMsg"></div><p class="mut">First year (Degree) or Level I (Diploma). After you apply, pay the registration fee at the cashier and keep your reference number.</p>
-  <label>Academic year (E.C.)</label><input id="apAy" readonly><p><a href="#status">የማመልከቻ ሁኔታ ለማየት</a></p><div id="applyForm"></div><div id="apM"></div><button class="btn" id="apBtn">Submit application</button></div></section>
+  <label>Academic year (E.C.)</label><input id="apAy" readonly><p><a href="#status">Check application status · حالة الطلب</a></p><div id="applyForm"></div><div id="apM"></div><button class="btn" id="apBtn">Submit application</button></div></section>
 <section id="s_status" class="hidden"><div class="card"><h2>Check status</h2><div class="row"><div><label>Reference no.</label><input id="stRef" placeholder="RG-2019-0001"></div><div><label>Phone (as applied)</label><input id="stPh"></div><button class="btn" id="stBtn">Check</button></div><div id="stM"></div></div></section>
 <section id="s_student" class="hidden"><div id="sAuth"></div><div id="sApp" class="hidden"></div></section>
 <section id="s_staff" class="hidden">
@@ -293,5 +293,6 @@ b.style.cssText='position:fixed;left:14px;bottom:14px;z-index:9999;background:#0
 var s=document.createElement('style');s.textContent='@media print{#goHome{display:none!important}}';document.head.appendChild(s);document.body.appendChild(b);
 setInterval(function(){var has=[].some.call(document.querySelectorAll('a[href="index.html"]:not(#goHome),[data-pg="home"]'),function(x){return x.offsetParent});b.style.display=has?'none':''},700)})();
 </script>
+<link rel="stylesheet" href="ui.css"><script src="ui.js"></script>
 </body>
 </html>

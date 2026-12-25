@@ -151,7 +151,7 @@
 <div class="layout pg" id="pgStudents">
   <aside class="panel side no-print">
     <h2 id="stuTitle">👩‍🎓 Students <span class="arx">الطلاب</span></h2>
-    <div class="sheetpick"><label for="sheetSel">📚 Select admission year <span class="arx">اختر سنة القبول</span></label><select id="sheetSel"><option>…</option></select><div class="info" id="sheetInfo"></div></div>
+    <div class="sheetpick"><label for="sheetSel">Academic entry <span class="arx">سنة الالتحاق</span></label><select id="sheetSel"><option>…</option></select><div class="info" id="sheetInfo"></div></div>
     <div class="search"><input id="search" placeholder="Search ID or name… · ابحث بالرقم أو الاسم…" autocomplete="off"></div>
     <div class="listbar">
       <label><input type="checkbox" id="chkAll"> Select all <span class="arx">تحديد الكل</span></label>
@@ -216,7 +216,7 @@
     return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(new Error(e.message || e)))[fn](...args));
   }
   let TOKEN = ss.get('acms_t'), ME = null, SETTINGS = { hijriAdjust: 0 };
-  let SHEET_ID = '', GROUP = 'current', SHEETS_ALL = [];
+  let SHEET_ID = '', GROUP = 'current', SHEETS_ALL = []; window.ARMS_SHEETS = () => SHEETS_ALL;
 
   /* ---------- loading spinner: every button that waits for the server shows  ⟳ Loading… ---------- */
   const BUSY = new WeakMap();
@@ -600,14 +600,14 @@
     let d;
     try { d = await call(req ? req.action : 'tr_list', req); } catch (e) { alert(e.message); if (!req) el.textContent = e.message; return; }
     if (d.report) alert(d.report);
-    el.innerHTML = '<div class="card"><h2>✅ Semester results</h2>' + Object.keys(d.groups).sort().reverse().map(k => `<h3>${esc(k)}</h3>${d.groups[k].map(c => `<div>${esc(c.title)} — ${esc(c.status)} ${c.dept ? '· ዲፓርትመንት ✔' : d.dh && c.status !== 'draft' ? `<button class="btn" data-dept="${esc(c.id)}">Confirm</button>` : ''}</div>`).join('')}${d.reg ? `<button class="btn" data-run="${esc(k)}">➡ Transfer to Transcript</button>` : ''}`).join('') + '</div>';
+    el.innerHTML = '<div class="card"><h2>✅ Semester results</h2>' + Object.keys(d.groups).sort().reverse().map(k => `<h3>${esc(k)}</h3>${d.groups[k].map(c => `<div>${esc(c.title)} — ${esc(c.status)} ${c.dept ? '· Department · القسم ✔' : d.dh && c.status !== 'draft' ? `<button class="btn" data-dept="${esc(c.id)}">Confirm</button>` : ''}</div>`).join('')}${d.reg ? `<button class="btn" data-run="${esc(k)}">➡ Transfer to Transcript</button>` : ''}`).join('') + '</div>';
     el.onclick = async e => {
       const a = e.target.closest('[data-dept]'), b = e.target.closest('[data-run]');
       if (a) renderTr(el, { action: 'tr_dept', id: a.dataset.dept });
       if (b) {
         try {
           const p = await call('tr_run', { action: 'tr_run', key: b.dataset.run, dry: true });
-          if (confirm(p.report + '\n\nባክአፕ ተወስዶ ይተላለፍ?')) renderTr(el, { action: 'tr_run', key: b.dataset.run, dry: false });
+          if (confirm(p.report + '\n\nBack up, then transfer · نسخ احتياطي ثم ترحيل?')) renderTr(el, { action: 'tr_run', key: b.dataset.run, dry: false });
         } catch (x) { alert(x.message); }
       }
     };
@@ -618,34 +618,35 @@
     let d;
     try { d = await call(req ? req.action : 'tc_data', req); } catch (e) { alert(e.message); if (req) return; el.textContent = e.message; return; }
     if (d.note) alert(d.note);
-    const load = t => `${t.name} (${t.credits} Cr · ${t.courses} ኮርስ)`, name = id => { const t = d.teachers.find(x => x.id === id); return t ? load(t) : ''; };
+    const load = t => `${t.name} (${t.credits} Cr · ${t.courses} Course · المقرر)`, name = id => { const t = d.teachers.find(x => x.id === id); return t ? load(t) : ''; };
     const table = (h, rows, kind) => `<div class="tbwrap"><table class="tb"><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.c.map(x => `<td>${esc(x)}</td>`).join('')}${kind ? `<td><button class="btn" data-del="${r.id}">🗑</button></td>` : ''}</tr>`).join('')}</table></div>`;
     const opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`;
     const inp = (k, l) => `<div class="fld"><label>${l}</label><input data-k="${k}"></div>`;
     const sel = (k, l, o) => `<div class="fld"><label>${l}</label><select data-k="${k}">${o}</select></div>`;
-    const save = '<button class="btn" data-save>💾 መዝግብ</button>';
-    if (pg === 'tc1') el.innerHTML = `<div class="card"><h2>👩‍🏫 Teachers data</h2>${inp('id', 'የመምህር መታወቂያ (ID)') + inp('name', 'ሙሉ ስም') + sel('sex', 'ፆታ', opt('Male', 'ወንድ') + opt('Female', 'ሴት')) + inp('phone', 'ስልክ ቁጥር') + inp('education', 'የትምህርት ደረጃ') + inp('email', 'ኢሜል') + save}
-      ${table(['ID', 'ሙሉ ስም', 'ፆታ', 'ስልክ', 'ደረጃ', 'ኢሜል', ''], d.teachers.map(t => ({ id: t.id, c: [t.id, load(t), t.sex, t.phone, t.education, t.email] })), true)}</div>`;
-    if (pg === 'tc2') el.innerHTML = `<div class="card"><h2>📘 Course assign</h2>${sel('teacher', 'መምህር', d.teachers.map(t => opt(t.id, t.name)).join('')) + sel('cc', 'ኮርስ', d.courses.map((c, i) => opt(i, c.program + ' · Sem ' + c.semNo + ' — ' + c.courseTitle)).join('')) + inp('academicYear', 'የትምህርት ዘመን') + inp('batch', 'ባች (የመግቢያ ዓመት)') + inp('section', 'ሴክሽን (ካለ)') + inp('periods', 'ክፍለጊዜ በሳምንት') + save}
-      ${table(['መምህር', 'ክፍል', 'ኮርስ', 'ክፍለጊዜ', ''], d.assign.map(a => ({ id: a.id, c: [name(a.teacher), a.class, a.course, a.periods] })), true)}</div>`;
+    const save = '<button class="btn" data-save>💾 Register · تسجيل</button>';
+    if (pg === 'tc1') el.innerHTML = `<div class="card"><h2>👩‍🏫 Teachers data</h2>${inp('id', 'Teacher ID · رقم المعلم (ID)') + inp('name', 'Full name · الاسم الكامل') + sel('sex', 'Sex · الجنس', opt('Male', 'Male · ذكر') + opt('Female', 'Female · أنثى')) + inp('phone', 'Phone number · رقم الهاتف') + inp('education', 'Education level · المؤهل') + inp('email', 'E-mail · البريد') + save}
+      ${table(['ID', 'Full name · الاسم الكامل', 'Sex · الجنس', 'Phone · الهاتف', 'Level · المستوى', 'E-mail · البريد', ''], d.teachers.map(t => ({ id: t.id, c: [t.id, load(t), t.sex, t.phone, t.education, t.email] })), true)}</div>`;
+    if (pg === 'tc2') el.innerHTML = `<div class="card"><h2>📘 Course assign</h2>${sel('teacher', 'Teacher · المعلم', d.teachers.map(t => opt(t.id, t.name)).join('')) + sel('cc', 'Course · المقرر', d.courses.map((c, i) => opt(i, c.program + ' · Sem ' + c.semNo + ' — ' + c.courseTitle)).join('')) + inp('academicYear', 'Academic year · العام الدراسي') + inp('batch', 'Batch · الدفعة (Entry year · سنة الالتحاق)') + inp('section', 'Section · الشعبة (if any · إن وجد)') + inp('periods', 'Periods per week · حصص أسبوعيا') + save}
+      ${table(['Teacher · المعلم', 'Class · الصف', 'Course · المقرر', 'Period · الحصة', ''], d.assign.map(a => ({ id: a.id, c: [name(a.teacher), a.class, a.course, a.periods] })), true)}</div>`;
     if (pg === 'tc3') {
-      const D = ['ሰኞ', 'ማክሰኞ', 'ረቡዕ', 'ሐሙስ', 'ዓርብ', 'ቅዳሜ', 'እሁድ'], t = d.tt;
-      el.innerHTML = !t ? '<div class="card">ፈቃድ የለዎትም</div>' : `<div class="card"><h2>🗓 Period allotment</h2><p>${D.map((x, i) => `<label style="margin-right:10px"><input type="checkbox" data-day="${i}" ${t.set.days.includes(i) ? 'checked' : ''}> ${x}</label>`).join('')}</p>
-        ${inp('periods', 'በቀን ክፍለጊዜ') + inp('minutes', 'የአንድ ክፍለጊዜ ደቂቃ') + inp('start', 'መጀመሪያ ሰዓት')}${save}
-        ${t.left.length ? `<p>⚠ ያልተመደቡ፦ ${esc(t.left.join(', '))}</p>` : ''}${Object.keys(t.grid).sort().map(c => `<h3>${esc(c)} — ${new Set(Object.values(t.grid[c]).map(x => x.c)).size} ኮርስ</h3>` +
-        table(['ሰዓት'].concat(t.set.days.map(i => D[i])), t.times.map((tm, p) => ({ c: [tm].concat(t.set.days.map(i => { const x = t.grid[c][i + '-' + p]; return x ? x.c + ' (' + x.n + ')' : ''; })) })))).join('')}</div>`;
+      const D = ['Monday · الإثنين', 'Tuesday · الثلاثاء', 'Wednesday · الأربعاء', 'Thursday · الخميس', 'Friday · الجمعة', 'Saturday · السبت', 'Sunday · الأحد'], t = d.tt;
+      el.innerHTML = !t ? '<div class="card">No permission · لا صلاحية</div>' : `<div class="card"><h2>🗓 Period allotment</h2><p>${D.map((x, i) => `<label style="margin-right:10px"><input type="checkbox" data-day="${i}" ${t.set.days.includes(i) ? 'checked' : ''}> ${x}</label>`).join('')}</p>
+        ${inp('periods', 'Periods per day · حصص يوميا') + inp('minutes', 'Minutes per period · دقائق الحصة') + inp('start', 'Start time · وقت البدء')}${save}<p><button class="btn" data-tte>Edit timetable · تعديل الجدول</button> <button class="btn" data-ttsave>Save and send to teachers · حفظ وإرسال للمعلمين</button> <button class="btn" data-ttauto>Rebuild automatically · توليد تلقائي</button></p>${table(['Teacher · المعلم', 'Class · الصف', 'Course · المقرر', 'Periods per week · حصص أسبوعيا'], d.assign.map(a => ({ c: [name(a.teacher), a.class, a.course, a.periods] })))}
+        ${t.left.length ? `<p>⚠ Unassigned: · غير معين: ${esc(t.left.join(', '))}</p>` : ''}${Object.keys(t.grid).sort().map(c => `<h3>${esc(c)} — ${new Set(Object.values(t.grid[c]).map(x => x.c)).size} Course · المقرر</h3>` +
+        table(['Time · الوقت'].concat(t.set.days.map(i => D[i])), t.times.map((tm, p) => ({ c: [tm].concat(t.set.days.map(i => { const x = t.grid[c][i + '-' + p]; return x ? x.c + ' (' + x.n + ')' : ''; })) })))).join('')}</div>`;
       if (t) el.querySelectorAll('[data-k]').forEach(i => i.value = t.set[i.dataset.k]);
     }
     if (pg === 'tc4') {
-      const P = [['students', 'ተማሪዎች'], ['teachers', 'መምህራን'], ['assign', 'ኮርስ አሳይን'], ['periods', 'ክፍለጊዜ']], A = [['view', 'ማየት'], ['edit', 'ኢድት'], ['delete', 'ማጥፋት']];
-      el.innerHTML = !d.users.length ? '<div class="card">ለSuper Admin ብቻ (ወይም ሌላ ተጠቃሚ የለም)</div>' : `<div class="card"><h2>🔐 Page permissions</h2>${sel('username', 'ተጠቃሚ', d.users.map(x => opt(x.username, x.name)).join(''))}
-        <div class="tbwrap"><table class="tb"><tr><th>ገጽ</th>${A.map(a => `<th>${a[1]}</th>`).join('')}</tr>${P.map(p => `<tr><td>${p[1]}</td>${A.map(a => `<td>${p[0] === 'periods' && a[0] === 'delete' ? '' : `<input type="checkbox" value="${p[0]}.${a[0]}">`}</td>`).join('')}</tr>`).join('')}</table></div>${save} <button class="btn" data-reset>↩ ወደ መደበኛው መልስ</button></div>`;
+      const P = [['students', 'Students · الطلاب'], ['teachers', 'Teachers · المعلمون'], ['assign', 'Course assign · توزيع المقررات'], ['periods', 'Period · الحصة']], A = [['view', 'View · عرض'], ['edit', 'Edit · تعديل'], ['delete', 'Delete · حذف']];
+      el.innerHTML = !d.users.length ? '<div class="card">for · لـSuper Admin only · فقط (or no other user · أو لا يوجد مستخدم آخر)</div>' : `<div class="card"><h2>🔐 Page permissions</h2>${sel('username', 'User · المستخدم', d.users.map(x => opt(x.username, x.name)).join(''))}
+        <div class="tbwrap"><table class="tb"><tr><th>Page · الصفحة</th>${A.map(a => `<th>${a[1]}</th>`).join('')}</tr>${P.map(p => `<tr><td>${p[1]}</td>${A.map(a => `<td>${p[0] === 'periods' && a[0] === 'delete' ? '' : `<input type="checkbox" value="${p[0]}.${a[0]}">`}</td>`).join('')}</tr>`).join('')}</table></div>${save} <button class="btn" data-reset>↩ Reset to default · استعادة الافتراضي</button></div>`;
       const s = el.querySelector('select'), fill = () => { const x = d.users.find(y => y.username === s.value); el.querySelectorAll('[type=checkbox]').forEach(c => c.checked = !!(x.perms && x.perms.includes(c.value))); };
       if (s) { s.onchange = fill; fill(); }
     }
     el.onclick = e => {
       if (pg === 'tc3') {
-        if (e.target.closest('[data-save]')) { const data = { days: [...el.querySelectorAll('[data-day]:checked')].map(c => +c.dataset.day) }; el.querySelectorAll('[data-k]').forEach(i => data[i.dataset.k] = i.value); renderTc(pg, { action: 'tc_save', kind: 'tt', data }); }
+        if (window.ttClick(e, el, d, r => renderTc(pg, r))) return;
+if (e.target.closest('[data-save]')) { const data = { days: [...el.querySelectorAll('[data-day]:checked')].map(c => +c.dataset.day) }; el.querySelectorAll('[data-k]').forEach(i => data[i.dataset.k] = i.value); renderTc(pg, { action: 'tc_save', kind: 'tt', data }); }
         return;
       }
       if (pg === 'tc4') {
@@ -655,7 +656,7 @@
         return;
       }
       const del = e.target.closest('[data-del]'), kind = pg === 'tc1' ? 'teacher' : 'assign';
-      if (del && confirm('ይጥፋ?')) renderTc(pg, { action: 'tc_del', kind, id: del.dataset.del });
+      if (del && confirm('Delete? · حذف؟?')) renderTc(pg, { action: 'tc_del', kind, id: del.dataset.del });
       if (e.target.closest('[data-save]')) {
         const data = {}; el.querySelectorAll('[data-k]').forEach(i => data[i.dataset.k] = i.value);
         if (kind === 'assign') { Object.assign(data, d.courses[data.cc]); data.periods = +data.periods; }
@@ -699,7 +700,7 @@
   /* ================= INCOMPLETE RESULTS ================= */
   const IC = { type: 'diploma_regular', sid: 'all', data: null };
   const IC_TYPES = [['diploma_regular', 'Diploma (R) · دبلوم نظامي'], ['diploma_extension', 'Diploma (W) · دبلوم عن بُعد'], ['degree', 'Degree (R) · بكلاريوس نظامي']];
-  /* ---------- Edit Data (ማስተካከያ): pick a batch -> ONE table with every student (English + Arabic full names …), editable by authorised users ---------- */
+  /* ---------- Edit Data (Adjustment · تعديل): pick a batch -> ONE table with every student (English + Arabic full names …), editable by authorised users ---------- */
   const EDD = { tab: 'stu', sid: '', sheets: null, rows: [], orig: {}, loaded: '', q: '', focus: '' };
   const EDD_FIELDS = {
     stu: [['name', 'Full name (English) · الاسم بالإنجليزية', ''], ['arabicName', 'Full name (Arabic) · الاسم بالعربية', 'rtl'], ['sex', 'Sex · الجنس', 'sex'], ['dob', 'Date of birth · تاريخ الميلاد (dd/mm/yyyy)', ''], ['dobAr', 'Hijri date · التاريخ الهجري', 'rtl']],
@@ -711,9 +712,9 @@
   async function renderEdit() {
     const host = $('pgEdit').querySelector('.wrap');
     try { if (!EDD.sheets) EDD.sheets = (SHEETS_ALL && SHEETS_ALL.length) ? SHEETS_ALL : await call('sheets'); } catch (e) { host.innerHTML = `<div class="card">${esc(e.message)}</div>`; return; }
-    host.innerHTML = `<div class="card"><h2>✏️ ማስተካከያ · Edit data <span class="arx">تعديل البيانات</span></h2>
+    host.innerHTML = `<div class="card"><h2>✏️ Adjustment · تعديل · Edit data <span class="arx">تعديل البيانات</span></h2>
       <div class="tabs"><button data-t="stu" class="${EDD.tab === 'stu' ? 'on' : ''}">👤 Student data · بيانات الطالب</button><button data-t="cert" class="${EDD.tab === 'cert' ? 'on' : ''}">🏅 Certificate data · بيانات الشهادة</button></div>
-      <div class="rg-grid"><div class="fld"><label>📚 Select batch / admission year <span class="arx">اختر الدفعة / سنة القبول</span></label><select id="edSheet"><option value="">— choose — · اختر</option>${EDD.sheets.map(x => `<option value="${esc(x.id)}" ${x.id === EDD.sid ? 'selected' : ''}>${x.group === 'former' ? '🎓' : '📗'} ${esc(x.label)}</option>`).join('')}</select></div>
+      <div class="rg-grid"><div class="fld"><label>Program and academic entry <span class="arx">البرنامج وسنة الالتحاق</span></label><select id="edSheet"><option value="">— choose — · اختر</option>${EDD.sheets.map(x => `<option value="${esc(x.id)}" ${x.id === EDD.sid ? 'selected' : ''}>${x.group === 'former' ? '🎓' : '📗'} ${esc(x.label)}</option>`).join('')}</select></div>
         <div class="fld"><label>🔎 Search · بحث</label><input id="edQ" placeholder="ID / name · الرقم / الاسم" value="${esc(EDD.q)}" autocomplete="off"></div></div>
       <div id="edForm"></div></div>`;
     host.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { EDD.tab = b.dataset.t; renderEdit(); });
@@ -1235,7 +1236,7 @@
         <div class="fld"><label>Name (blank = file name) <span class="arx">الاسم (فارغ = اسم الملف)</span></label><input class="shLabel" value="${esc(v.customLabel || '')}"></div>
         <div class="fld"><label>Group <span class="arx">المجموعة</span></label><select class="shGroup"><option value="current" ${v.group !== 'former' ? 'selected' : ''}>📗 Current · حالي</option><option value="former" ${v.group === 'former' ? 'selected' : ''}>🎓 Former · سابق</option></select></div>
         <div class="fld"><label>Type <span class="arx">النوع</span></label><select class="shType">${typeOpts.replace('value="' + (v.type || 'degree') + '"', 'value="' + (v.type || 'degree') + '" selected')}</select></div>
-        <div class="fld"><label>Tab name <span class="arx">اسم الورقة</span></label><input class="shTab" value="${esc(v.sheetName || '')}" placeholder="All Year Grade"></div>
+        <div class="fld"><label>Sheet name <span class="arx">اسم الورقة</span></label><input class="shTab" value="${esc(v.sheetName || '')}" placeholder="All Year Grade"></div>
         ${n > 1 ? '<button type="button" class="sbtn dng shx" title="Remove · إزالة">✕</button>' : ''}</div>`; };
     const hmRows = homes.map((h, i) => `<div class="hmrow" data-ht="${esc(h.type)}" data-hg="${esc(h.group)}" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line,#e2e8f0)">
         <div class="fld" style="flex:1 1 320px;min-width:240px"><label>${esc(h.typeLabel)} · ${h.group === 'former' ? '🎓 Former · سابق' : '📗 Current · حالي'}</label><input class="hmId" value="${esc(h.fid)}" placeholder="https://docs.google.com/spreadsheets/d/…" autocomplete="off"></div>
@@ -1246,9 +1247,9 @@
       <div class="rg-act"><button type="button" class="btn" id="hmSave">💾 Save · حفظ</button> <button type="button" class="sbtn" id="hmCheck">🔍 Check files &amp; list tabs · فحص الملفات</button> <button type="button" class="btn" id="hmReg">✔ Register ticked tabs · تسجيل الأوراق المحددة</button></div>
       <div id="hmMsg" class="rg-m" style="min-height:20px;margin-top:8px"></div></div>
       <div class="card"><h2>📚 Registered spreadsheets <span class="arx">الجداول المسجّلة</span></h2>
-      <div class="tbwrap"><table class="tb"><thead><tr><th></th><th>Name <span class="arx">الاسم</span></th><th>Group <span class="arx">المجموعة</span></th><th>Type <span class="arx">النوع</span></th><th>File / tab <span class="arx">الملف / الورقة</span></th><th></th></tr></thead><tbody>` +
-      (all.map(s => `<tr><td>${s.src === 'ui' ? `<input type="checkbox" class="mvc" value="${esc(s.id)}">` : ''}</td><td><b>${esc(s.label)}</b></td><td>${s.group === 'former' ? '🎓 Former · سابق' : '📗 Current · حالي'}</td><td>${esc(TYPE_LBL[s.type] || s.type)}</td><td style="font-family:monospace;font-size:11px">${esc((s.fid || s.id).slice(0, 10))}…${s.sheetName ? ' / ' + esc(s.sheetName) : ''}</td>
-        <td style="white-space:nowrap">${s.src === 'ui' ? `<button class="sbtn" data-sedit="${esc(s.id)}" type="button">✏</button> <button class="sbtn dng" data-sdel="${esc(s.id)}" type="button">🗑</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6">No spreadsheet yet · لا توجد جداول بعد</td></tr>') +
+      <div class="tbwrap"><table class="tb"><thead><tr><th></th><th>Name <span class="arx">الاسم</span></th><th>Group <span class="arx">المجموعة</span></th><th>Type <span class="arx">النوع</span></th><th>Sheet name <span class="arx">اسم الورقة</span></th><th>File / tab <span class="arx">الملف / الورقة</span></th><th></th></tr></thead><tbody>` +
+      (all.map(s => `<tr><td>${s.src === 'ui' ? `<input type="checkbox" class="mvc" value="${esc(s.id)}">` : ''}</td><td><b>${esc(s.label)}</b></td><td>${s.group === 'former' ? '🎓 Former · سابق' : '📗 Current · حالي'}</td><td>${esc(TYPE_LBL[s.type] || s.type)}</td><td>${esc(s.sheetName || 'All Year Grade')}</td><td style="font-family:monospace;font-size:11px">${esc((s.fid || s.id).slice(0, 10))}…${s.sheetName ? ' / ' + esc(s.sheetName) : ''}</td>
+        <td style="white-space:nowrap">${s.src === 'ui' ? `<button class="sbtn" data-sedit="${esc(s.id)}" type="button">✏</button> <button class="sbtn dng" data-sdel="${esc(s.id)}" type="button">🗑</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7">No spreadsheet yet · لا توجد جداول بعد</td></tr>') +
       `</tbody></table></div>
       <div class="rg-act" style="flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px">
         <b>➡ Move ticked batches into the home files <span class="arx">نقل الدفعات المحددة إلى ملفاتها</span></b>
@@ -2788,5 +2789,6 @@ b.style.cssText='position:fixed;left:14px;bottom:14px;z-index:9999;background:#0
 var s=document.createElement('style');s.textContent='@media print{#goHome{display:none!important}}';document.head.appendChild(s);document.body.appendChild(b);
 setInterval(function(){var has=[].some.call(document.querySelectorAll('a[href="index.html"]:not(#goHome),[data-pg="home"]'),function(x){return x.offsetParent});b.style.display=has?'none':''},700)})();
 </script>
+<link rel="stylesheet" href="ui.css"><script src="ui.js"></script>
 </body>
 </html>

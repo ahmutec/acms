@@ -1,0 +1,85 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Registered students · الطلاب المسجّلون</title>
+<style>
+body{font:14px system-ui,sans-serif;margin:12px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:5px;text-align:start}
+#cols label{margin-inline-end:12px}#out{margin-top:16px}
+.sheet{width:178mm;display:grid;grid-template-columns:repeat(2,86mm);grid-auto-rows:54mm;gap:6mm;margin:0 auto 8mm;break-after:page}
+.card{border:.4mm solid #326868;overflow:hidden;font-size:7.5pt;line-height:1.35;display:flex;flex-direction:column;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.card header{background:#4a7373;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:1mm 2mm;font-weight:700}.card header img{height:8mm}
+.card .b{flex:1;padding:1mm 2mm;display:flex;gap:2mm}.card footer{height:4mm;background:#326868}
+.ph{width:20mm;height:26mm;border:1px solid #2aa;background:#f2f2f2;object-fit:cover;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center;text-align:center}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10mm;align-items:start;break-after:page;margin-bottom:8mm}.sl{border:2px solid #00c;font:8.5pt serif}.sl td,.sl th{border:1px solid #333;padding:2px 4px}.sl .t{background:#34a853;color:#fff;font-size:11pt;text-align:center;print-color-adjust:exact;-webkit-print-color-adjust:exact}.sl .l{text-align:right}.sl .c{text-align:center}
+@page{size:A4;margin:10mm}@media print{.no{display:none!important}body{margin:0}}
+</style>
+<body>
+<div class="no">
+<p><input id="q" placeholder="Search · بحث"> Date of issue <input id="di" size="10"> Exp. date <input id="ex" size="10"></p>
+<p id="cols"></p>
+<p><button class="btn" id="pl">Print list · طباعة القائمة</button> <button class="btn" id="dl">Download CSV · تنزيل</button>
+<button class="btn" id="sl">Slip · قسيمة التسجيل</button> <button class="btn" id="id">ID card · بطاقة الطالب</button></p>
+<p id="msg"></p></div>
+<div id="list"></div><div id="out"></div>
+<script src="config.js"></script>
+<script>
+const $=i=>document.getElementById(i), esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const C={regId:'Student ID',name:'Name',sex:'Sex',phone:'Phone',program:'Program',semNo:'Semester',entryYear:'Entry',status:'Status',fee:'Fee'};
+let ROWS=[];
+async function api(o){
+  let t='';try{t=sessionStorage.getItem('arms_tok')||''}catch(e){}
+  const r=await (await fetch(window.ARMS_API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...o,token:t})})).json();
+  if(!r.ok)throw Error(r.error);return r.data;
+}
+const fail=e=>$('msg').innerHTML=esc(e.message)+' — <a href="registration.html#staff">Sign in · تسجيل الدخول</a>';
+const cols=()=>[...document.querySelectorAll('#cols input:checked')].map(i=>i.value);
+const shown=()=>ROWS.filter(r=>Object.values(r).join(' ').toLowerCase().includes($('q').value.toLowerCase()));
+const picked=()=>[...document.querySelectorAll('.p:checked')].map(i=>i.value);
+function draw(){
+  const k=cols(), sel=new Set(picked());
+  $('list').innerHTML='<table><tr><th class="no"><input type="checkbox" id="all"></th>'+k.map(x=>'<th>'+C[x]+'</th>').join('')+'</tr>'+
+   shown().map(r=>'<tr><td class="no"><input type="checkbox" class="p" value="'+esc(r.refNo)+'"'+(sel.has(r.refNo)?' checked':'')+'></td>'+k.map(x=>'<td>'+esc(r[x])+'</td>').join('')+'</tr>').join('')+'</table>';
+  $('all').onchange=e=>document.querySelectorAll('.p').forEach(i=>i.checked=e.target.checked);
+}
+$('cols').innerHTML=Object.entries(C).map(([k,v])=>'<label><input type="checkbox" value="'+k+'" checked> '+v+'</label>').join('');
+$('cols').onchange=$('q').oninput=draw;
+$('pl').onclick=()=>{$('out').innerHTML='';$('list').hidden=false;print()};
+$('dl').onclick=()=>{
+  const k=cols(), cell=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  const csv=[k.map(x=>C[x]),...shown().map(r=>k.map(x=>r[x]))].map(a=>a.map(cell).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='registered-students.csv';a.click();
+};
+async function make(kind){
+  const ids=picked(); if(!ids.length)return $('msg').textContent='Select students · اختر الطلاب';
+  $('msg').textContent='Loading… · جارٍ التحميل';
+  try{
+    const data=[];for(const ref of ids){const d=await api({action:'rg_get',ref});if(kind==='id')d.photo=await api({action:'rg_photo',ref}).catch(()=>'');data.push(d)}
+    $('out').innerHTML=kind==='slip'?slips(data):cards(data);
+    $('list').hidden=true;$('msg').innerHTML='<button class="btn" onclick="print()">Print / Save as PDF · طباعة</button> <button class="btn" onclick="list.hidden=false;out.innerHTML=\'\'">Back · رجوع</button>';
+  }catch(e){fail(e)}
+}
+function slip({slip:s}){
+  const row=(a,av,b,bv)=>'<tr><td class="l">'+a+':</td><td colspan="2"><b>'+esc(av)+'</b></td><td class="l">'+b+':</td><td>'+esc(bv)+'</td></tr>';
+  const sign=(t,n)=>'<tr><td class="l">'+t+':</td><td colspan="2">'+esc(n)+'</td><td colspan="2">Sign:________</td></tr><tr><td class="l">Date:</td><td colspan="4">'+esc(s.date)+'</td></tr>';
+  return '<table class="sl"><tr><th colspan="5" class="t">Awolia College of Arabic Language and Literature<br>College Registration Slip</th></tr>'+
+  row('Name',s.name,'Gender',s.sex)+row('St.ID',s.regId,'Date of birth',s.dob)+row('Enrolment Type',s.enrolment,'Academic Year',s.academicYear)+
+  row('Program',s.programLabel,'Year',s.year)+row('Department',s.department,'Semester',s.sem)+
+  '<tr><td colspan="3"><b>Course Registration Detail</b></td><td class="l">Registration Fee</td><td>'+esc(s.fee)+'</td></tr><tr><th>No.</th><th colspan="2">COURSE TITLE/COURSE NAME</th><th>Course Code</th><th>CR/HRS</th></tr>'+
+  s.courses.map(c=>'<tr><td class="c">'+c.no+'</td><td colspan="2">'+esc(c.title)+'</td><td>'+esc(c.code)+'</td><td class="c">'+esc(c.cr)+'</td></tr>').join('')+
+  s.addDrop.map(x=>'<tr><td class="c">'+esc(x.action)+'</td><td colspan="4">'+esc(x.course)+'</td></tr>').join('')+
+  '<tr><th colspan="4">Current Semester Total Cr/hrs</th><th>'+s.totalCr+'</th></tr>'+sign('Department Head',s.deptHead)+sign('Registrar',s.registrar)+
+  '<tr><td colspan="5"><i>Note: Registration is Valid after full payment and with The College Seal.<br>• Follow All College Rules and Regulations</i></td></tr></table>';
+}
+function slips(d){let h='<style>@page{size:A4 landscape;margin:8mm}</style>';for(let i=0;i<d.length;i+=2)h+='<div class="pair">'+d.slice(i,i+2).map(slip).join('')+'</div>';return h}
+const head='<header><span>AWOLIA COLLEGE</span><img src="aw.png" alt=""><span dir="rtl">كلية الأولية</span></header>';
+const card=body=>'<div class="card">'+head+'<div class="b">'+body+'</div><footer></footer></div>';
+function cards(d){
+  const front=d.map(({request:r,slip:s,photo:p})=>card('<div style="flex:1"><b>STUDENT ID CARD · بطاقة الطالب</b><br>Name: <b>'+esc(s.name)+'</b><br>Sex: '+esc(s.sex)+'<br>ID: <b>'+esc(s.regId)+'</b><br>Program: '+esc(s.programLabel)+' · Year '+s.year+'<br>Department: '+esc(s.department)+'<br>Phone: '+esc(r.phone)+'<br>Address: '+esc([r.subCity,r.woreda].filter(Boolean).join(', '))+'</div>'+(p?'<img class="ph" src="'+esc(p)+'">':'<div class="ph">Photo<br>صورة</div>')));
+  const back=card('<div style="text-align:center;flex:1">This card is the property of Awolia College of Arabic Language and Literature.<br>If found, please return to the office of the registrar.<br>Addis Ababa, Ethiopia · +251-11-273-1197<br>awoliacollege2@gmail.com<br>Date of issue: '+esc($('di').value)+' · Exp. date: '+esc($('ex').value)+'<br><br>Authorized sign ______________</div>');
+  let h='';for(let i=0;i<front.length;i+=6){const f=front.slice(i,i+6);h+='<div class="sheet">'+f.join('')+'</div><div class="sheet">'+back.repeat(6)+'</div>'}
+  return h;
+}
+$('out').onclick=e=>{const box=e.target.closest('.ph');if(!box)return;const f=document.createElement('input');f.type='file';f.accept='image/*';
+  f.onchange=()=>{const img=new Image();img.className='ph';img.src=URL.createObjectURL(f.files[0]);box.replaceWith(img)};f.click()};
+$('sl').onclick=()=>make('slip');$('id').onclick=()=>make('id');
+api({action:'rg_list'}).then(d=>{ROWS=d;draw()}).catch(fail);
+</script>
+<link rel="stylesheet" href="ui.css">
