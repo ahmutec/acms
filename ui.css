@@ -1,9 +1,9 @@
 :root{--ui:#076c2a;--ui-h:#044a1c;--ui-t:#fff;--ui-l:#e6f4ec}
 /* green buttons on the green / building background */
-:is(.btn,.sbtn,.tbtn,button.tb,button.pri,button.act,#topnav>button,#topnav>a,#topnav .ddT,.tabs button,#regNav a,#actSel,#goHome,#langBtn,form button[type=submit]):not(.dng):not(.linkbtn):not(.link){
+:is(.btn,.sbtn,.tbtn,button.tb,button.pri,button.act,#topnav>button,#topnav>a,#topnav .ddT,.tabs button,#regNav a,#actSel,#goHome,form button[type=submit]):not(.dng):not(.linkbtn):not(.link){
  background:var(--ui)!important;color:var(--ui-t)!important;border:1px solid var(--ui)!important;border-radius:8px!important;
  padding:8px 14px;cursor:pointer;text-decoration:none;box-shadow:none;transition:background .15s}
-:is(.btn,.sbtn,.tbtn,button.tb,button.pri,#topnav>button,#topnav>a,#topnav .ddT,.tabs button,#regNav a,#actSel,#goHome,#langBtn,form button[type=submit]):not(.dng):not(.linkbtn):not(.link):hover{background:var(--ui-h)!important;color:var(--ui-t)!important}
+:is(.btn,.sbtn,.tbtn,button.tb,button.pri,#topnav>button,#topnav>a,#topnav .ddT,.tabs button,#regNav a,#actSel,#goHome,form button[type=submit]):not(.dng):not(.linkbtn):not(.link):hover{background:var(--ui-h)!important;color:var(--ui-t)!important}
 /* secondary buttons: white with a green edge */
 :is(.btn.ghost,.sbtn:not(.pri)):not(.dng){background:#fff!important;color:var(--ui)!important}
 :is(.btn.ghost,.sbtn:not(.pri)):not(.dng):hover{background:var(--ui-l)!important;color:var(--ui-h)!important}
@@ -14,11 +14,9 @@ body>header nav a[aria-current],body>nav a.on{background:var(--ui)!important;col
 :is(button,a,select):focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
 button:disabled{opacity:.55;cursor:not-allowed}
 #topnav .dd.on{background:none!important;box-shadow:none!important}
-#langBtn{position:fixed;inset-block-end:14px;inset-inline-end:14px;z-index:9999;font:700 14px system-ui}
 /* one language at a time; printed documents keep their own layout */
 .ar1{display:none}
 .page,.sheet,.sl,#printBox{direction:ltr}
-@media print{#langBtn{display:none!important}}
 [aria-busy=true]::after{content:"";display:inline-block;width:1em;height:1em;margin-inline-start:8px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:uispin .7s linear infinite}
 @keyframes uispin{to{transform:rotate(1turn)}}
 #regNav{display:flex;flex-wrap:wrap;gap:6px;padding:10px}
@@ -38,3 +36,23 @@ body.framed>*:not(#regNav):not(#regFrame){display:none!important}
 body.framed #regFrame{display:block}
 .ld-spin{display:inline-block;width:1em!important;height:1em!important;border:2px solid currentColor!important;border-right-color:transparent!important;border-radius:50%!important;animation:uispin .7s linear infinite!important}
 .stPhoto{width:36px;height:48px;object-fit:cover;vertical-align:middle;margin-inline-end:6px;border-radius:4px}
+/* admin: language button always top-right of the header, in EN and AR */
+.appbar{padding-top:52px!important}
+body .appbar .langtgl{position:absolute;top:8px;right:10px;left:auto;margin:0;z-index:5}
+/* admin menu: every button the same size (Marklist approval) and the same look */
+#appView #topnav{--nw:170px}
+#appView #topnav .dd{width:var(--nw)}
+body:not(.x) #appView #topnav :is(button[data-pg],a.tab-link,.ddT,.burger){
+ width:var(--nw)!important;min-height:48px;box-sizing:border-box;flex:none;margin:0;padding:8px!important;justify-content:center;align-items:center;gap:6px;
+ text-align:center!important;white-space:normal;font:800 14px/1.25 system-ui,sans-serif;
+ background:linear-gradient(135deg,#0b3d91,#1e88e5)!important;color:#fff!important;
+ border:2px solid rgba(255,255,255,.45)!important;border-radius:16px!important;box-shadow:0 5px 12px rgba(0,0,0,.3)!important}
+/* golden: the menu (Home) button and the page you are on */
+body:not(.x) #appView #topnav :is(.burger,button[data-pg].on,.dd.on .ddT){
+ background:linear-gradient(135deg,#f9a825,#ffd54f)!important;color:#1a1a1a!important;border-color:#ffe08a!important}
+#appView #topnav .dd .ddM{padding:6px 0 0!important;background:none!important;border:0!important;box-shadow:none!important;min-width:0}
+/* admin login page: language button in the top-right corner too */
+.lp-top{direction:ltr}
+.lp-right{margin-left:auto}
+.lp-right .langtgl{order:2}
+.sheetpick .cs{margin-bottom:8px}

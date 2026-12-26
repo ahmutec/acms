@@ -80,8 +80,10 @@ function programs(){
       const keep=types.has(pg.value)?pg.value:(meta.get(sel.value)||meta.get(opts[0].value)).type;
       pg.replaceChildren(...[...types].map(([v,t])=>new Option('Program: '+t,v))); pg.value=keep; pg.dataset.sig=sig;
     }
-    opts.forEach(o=>{const m=meta.get(o.value), i=m.label.lastIndexOf(' · ');
-      let t=m.entry||(i>0?m.label.slice(i+3):m.label);
+    opts.forEach((o,n)=>{const m=meta.get(o.value), clean=v=>String(v??'').replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g,'').trim();
+      const label=clean(m.label), i=label.lastIndexOf(' · ');
+      // first value that really has text, so a batch is never shown as an empty row
+      let t=[m.entry,i>0?label.slice(i+3):label,label,m.name,m.title,m.year,m.typeLabel].map(clean).find(Boolean)||'Batch '+(n+1);
       if(id!=='sheetSel'&&m.group==='former')t+=' (former · سابق)';
       if(o.textContent!==t)o.textContent=t;
       if(o.hidden!==(m.type!==pg.value))o.hidden=m.type!==pg.value;

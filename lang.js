@@ -533,7 +533,6 @@ First name and last name are required=الاسم الأول واسم الجد م
     if (title === null) title = document.title;
     document.title = T(title);
     if (document.body) walk(document.body);
-    const b = document.getElementById('langBtn'); if (b) b.textContent = lang === 'ar' ? 'English' : 'العربية';
   }
   function set(l) {
     l = l === 'ar' ? 'ar' : 'en';
@@ -548,10 +547,20 @@ First name and last name are required=الاسم الأول واسم الجد م
   addEventListener('storage', e => { if (e.key === 'acms_lang' && e.newValue && e.newValue !== lang) { if (window.setAcmsLang) window.setAcmsLang(e.newValue); else set(e.newValue); } });
 
   function start() {
-    // one floating button, only in the top window and only when the page has no switch of its own
-    if (window === top && !admin() && !document.querySelector('[data-lang-switch]')) {
-      const b = document.createElement('button'); b.id = 'langBtn'; b.type = 'button'; b.setAttribute('data-nolang', '');
-      b.onclick = () => set(lang === 'ar' ? 'en' : 'ar'); document.body.appendChild(b);
+    // the same EN / AR button, top-right, on every page (top window only; admin.html has its own in the header)
+    if (window === top && !admin()) {
+      const st = document.createElement('style');
+      st.textContent = 'html body{padding-top:52px!important}[data-lang-switch]{display:none!important}' +
+        '#langBar{position:absolute;top:0;left:0;right:0;height:52px;background:#076c2a;z-index:9999;direction:ltr;display:flex;justify-content:flex-end;align-items:center;padding:0 10px;box-sizing:border-box}' +
+        '#langBtn{width:auto;margin:0;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.18);color:#fff;border:1.5px solid #fff;border-radius:30px;padding:6px 14px;font:700 14px system-ui;cursor:pointer}' +
+        '#langBtn .box{display:grid;perspective:240px}#langBtn b{grid-area:1/1;transition:transform .4s,opacity .3s}' +
+        'html[lang=en] #langBtn .ar,html[lang=ar] #langBtn .en{opacity:0;transform:rotateX(90deg)}' +
+        '@media print{html body{padding-top:0!important}#langBar{display:none}}';
+      document.head.appendChild(st);
+      const bar = document.createElement('div'); bar.id = 'langBar'; bar.setAttribute('data-nolang', '');
+      bar.innerHTML = '<button type="button" id="langBtn" aria-label="Language">🌐<span class="box"><b class="en">EN</b><b class="ar">AR</b></span></button>';
+      bar.firstChild.onclick = () => (window.setAcmsLang || set)(lang === 'ar' ? 'en' : 'ar');
+      document.body.appendChild(bar);
     }
     apply();
     new MutationObserver(list => list.forEach(m => {
