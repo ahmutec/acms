@@ -58,7 +58,7 @@ td{border-bottom:1px solid #e6eee8;padding:8px 9px;vertical-align:top}tr:last-ch
 <header class="top"><div class="in"><img class="logo" data-logo alt=""><div><div class="t1">Registration</div><div class="t2">Awolia College of Arabic Language and Literature</div></div><div class="sp"></div><a class="nav" href="dash_student.html">Student dashboard</a><a class="nav" href="index.html">Home</a></div></header>
 <main>
 <div class="tabs" id="tb"></div>
-<section id="s_apply"><div class="card"><h2>New student application</h2><div id="cfgMsg"></div><p class="mut">First year (Degree) or Level I (Diploma). After you apply, pay the registration fee at the cashier and keep your reference number.</p>
+<section id="s_apply"><div class="card"><h2>New student application</h2><div id="cfgMsg"></div><p class="mut">First year (Degree) or Level I (Diploma). After you apply, pay the registration fee at the finance office and keep your reference number.</p>
   <label>Academic year (E.C.)</label><input id="apAy" readonly><p><a href="#status">Check application status · حالة الطلب</a></p><div id="applyForm"></div><div id="apM"></div><button class="btn" id="apBtn">Submit application</button></div></section>
 <section id="s_status" class="hidden"><div class="card"><h2>Check status</h2><div class="row"><div><label>Reference no.</label><input id="stRef" placeholder="RG-2019-0001"></div><div><label>Phone (as applied)</label><input id="stPh"></div><button class="btn" id="stBtn">Check</button></div><div id="stM"></div></div></section>
 <section id="s_student" class="hidden"><div id="sAuth"></div><div id="sApp" class="hidden"></div></section>
@@ -163,7 +163,7 @@ api({ action: 'rg_config' }).then(c => { $('apAy').value = c.academicYear; if (c
 $('apBtn').onclick = async () => {
   try {
     $('apBtn').disabled = true; const r = await api(Object.assign({ action: 'rg_apply' }, readForm('a_')));
-    $('apM').innerHTML = '<div class="msg ok">' + (r.duplicate ? 'You already applied.' : 'Application received!') + 'Reference: <b style="font-size:18px">' + esc(r.refNo) + '</b><br>Keep this number — pay the registration fee at the cashier and check your status here.</div>'; window.scrollTo(0, 0);
+    $('apM').innerHTML = '<div class="msg ok">' + (r.duplicate ? 'You already applied.' : 'Application received!') + 'Reference: <b style="font-size:18px">' + esc(r.refNo) + '</b><br>Keep this number — pay the registration fee at the finance office and check your status here.</div>'; window.scrollTo(0, 0);
   } catch (e) { msg('apM', e.message); $('apBtn').disabled = false; }
 };
 
@@ -244,7 +244,7 @@ async function openReq(ref) {
   let pl = null; try { pl = await call({ action: 'xf_plan', ref: ref }); } catch (e) {}
   const r = d.request, dlg = $('dlg'), done = r.status === 'approved'; dlg.classList.remove('hidden');
   dlg.innerHTML = '<div class="row"><h2 style="margin:0;flex:1">' + esc(r.name) + ' <span class="mut">' + esc(r.refNo) + '</span> ' + statusBadge(r.status) + '</h2><button class="btn sec" id="dcl">Close</button></div>' +
-    '<div class="msg info">Registration fee: ' + statusBadge(d.fee.status) + (d.fee.due ? ' ' + nf(d.fee.paid) + ' / ' + nf(d.fee.due) + ' birr' : '') + ' — record payments in <a href="fee.html" target="_blank">Fee collection</a>.' +
+    '<div class="msg info">Registration fee: ' + statusBadge(d.fee.status) + (d.fee.due ? ' ' + nf(d.fee.paid) + ' / ' + nf(d.fee.due) + ' birr' : '') + ' — record payments in <a href="fee-collection.html" target="_blank">Fee collection</a>.' +
     (pl ? '<br>Goes to: <b>entry ' + pl.plan.entryYear + ' · semester ' + pl.plan.semNo + '</b> (year ' + pl.plan.year + ', sem ' + pl.plan.sem + ') → ' + (pl.sid ? esc(pl.sheetLabel) : '<span style="color:var(--red)">no ARMS spreadsheet linked to ' + esc(pl.key) + ' (Settings)</span>') + (pl.needsArmsRow ? ' · will ADD a new ARMS row' : pl.alreadyLinked ? ' · linked ARMS ID ' + esc(pl.armsId) : ' · existing student (no new ARMS row)') : '') + '</div>' +
     '<div id="dM"></div><div class="grid g2"><div><label>Student ID (ACBA(R)/001/19)</label><div class="row"><input id="d_regId"><button class="btn sec sm" id="asg">Assign next</button></div></div><div><label>ARMS ID (old students, optional)</label><input id="d_armsId"></div></div><div class="sp"></div><div id="dForm"></div>' +
     '<label>Note / reason</label><input id="d_note"><div class="sp"></div>' +
@@ -293,6 +293,6 @@ b.style.cssText='position:fixed;left:14px;bottom:14px;z-index:9999;background:#0
 var s=document.createElement('style');s.textContent='@media print{#goHome{display:none!important}}';document.head.appendChild(s);document.body.appendChild(b);
 setInterval(function(){var has=[].some.call(document.querySelectorAll('a[href="index.html"]:not(#goHome),[data-pg="home"]'),function(x){return x.offsetParent});b.style.display=has?'none':''},700)})();
 </script>
-<link rel="stylesheet" href="ui.css"><script src="ui.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script><script src="bulk.js"></script><script src="lang.js"></script><link rel="stylesheet" href="ui.css"><script src="ui.js"></script>
 </body>
 </html>

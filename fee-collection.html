@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fee collection</title>
+<style>body{margin:0;font:14px system-ui;background:#f3f8f4;color:#12261a}header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;background:#076c2a;border-bottom:4px solid #fbd203}button,header a,select,input{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid #a9c8b3}button,header a{background:#fff;color:#076c2a;font-weight:700;border:0;cursor:pointer;text-decoration:none}main button{background:#076c2a;color:#fff}header button.on{background:#fbd203;color:#05005c}main{margin:12px;overflow:auto}table{border-collapse:collapse;background:#fff;white-space:nowrap}th{background:#e6f4ec;color:#044a1c}td,th{border:1px solid #cfe3d5;padding:8px;text-align:start;vertical-align:top}td input:not([type=checkbox]){width:90px}.pie{width:200px;height:200px;border-radius:50%;margin:0 24px}.chart{display:flex;flex-wrap:wrap;align-items:center;gap:16px}#langBtn{position:fixed;inset-inline-end:14px;bottom:14px;background:#076c2a;color:#fff}i{display:inline-block;width:14px;height:14px;margin-inline-end:8px}</style>
+<header id="h"></header><main id="m">Loading…</main>
+<script src="config.js"></script><script>
+const M=['Meskerem','Tikimt','Hidar','Tahsas','Tir','Yekatit','Megabit','Miazia','Ginbot','Sene'],P={degree:'Degree',dipW:'Diploma (W)',dipR:'Diploma (R)'},T={pay:'Payment',report:'Report',unpaid:'Unpaid tuition'};
+const now=new Date(),ny=now.getMonth()>8||(now.getMonth()==8&&now.getDate()>=11)?now.getFullYear():now.getFullYear()-1;
+const cur=Math.min(10,Math.floor((now-new Date(ny,8,11))/864e5/30));
+let D,tab,year=ny-7,prog='',find='';
+const $=s=>document.querySelector(s),e=v=>String(v??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+async function api(action,o){let tok=localStorage.getItem('arms_tok')||sessionStorage.getItem('arms_tok')||'';try{tok=JSON.parse(tok)}catch(x){}
+ const r=await(await fetch(window.ARMS_API,{method:'POST',body:JSON.stringify({action:'fee_m_'+action,token:tok,...o})})).json();if(!r.ok)throw Error(r.error);return r.data}
+async function load(){try{D=await api('data');tab=tab||D.mine[0];draw()}catch(x){$('#m').innerHTML='<p>'+e(x.message)+'</p><input id="un" placeholder="User ID"> <input id="pw" type="password" placeholder="Password"> <button id="lg">Log in</button>';$('#lg').onclick=login}}
+async function login(){try{const r=await(await fetch(window.ARMS_API,{method:'POST',body:JSON.stringify({action:'login',username:$('#un').value,password:$('#pw').value})})).json();if(!r.ok)throw Error(r.error);sessionStorage.setItem('arms_tok',r.data.token);load()}catch(x){alert(x.message)}}
+async function send(a,o){try{await api(a,o);await load()}catch(x){alert(x.message)}}
+const table=(h,rows)=>'<table><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.join('')+'</table>';
+const td=a=>'<tr>'+a.map(x=>'<td>'+x+'</td>').join('')+'</tr>';
+const paid=s=>D.pays.filter(p=>p.refNo===s.ref&&+p.year===year),sum=a=>a.reduce((t,p)=>t+ +p.amount,0);
+function draw(){
+ $('#h').innerHTML=[...D.mine,...(D.sup?['set']:[])].map(t=>'<button data-t="'+t+'" class="'+(t===tab?'on':'')+'">'+(T[t]||'Settings')+'</button>').join('')+'<select id="y">'+[0,1,2].map(i=>'<option'+(ny-7-i===year?' selected':'')+'>'+(ny-7-i)+'</option>').join('')+'</select><select id="p"><option value="">All programs</option>'+Object.keys(P).map(k=>'<option value="'+k+'"'+(k===prog?' selected':'')+'>'+P[k]+'</option>').join('')+'</select><input id="f" placeholder="Name / ID" value="'+e(find)+'"><a href="index.html">Home</a>';
+ $('#h').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw()});
+ $('#y').onchange=x=>{year=+x.target.value;draw()};$('#p').onchange=x=>{prog=x.target.value;draw()};$('#f').onchange=x=>{find=x.target.value;draw()};
+ body()}
+function body(){
+ const S=D.students.filter(s=>(!prog||s.prog===prog)&&(s.name+s.id).toLowerCase().includes(find.toLowerCase())),m=$('#m'),C=D.cfg;
+ if(tab==='pay'){m.innerHTML=table(['ID','Name','Sex','Phone',...M,'Total','Status'],S.map(s=>{const a=paid(s);return td([e(s.id),e(s.name),e(s.sex),e(s.phone),...M.map((_,i)=>{const p=a.find(x=>+x.month===i);return p?'🧾 '+e(p.receipt)+'<br><b>'+p.amount+'</b>'+(D.sup?' <button data-void="'+i+'" data-r="'+e(s.ref)+'">×</button>':''):'<label><input type="checkbox"> penalty</label><br><input placeholder="Receipt no." data-m="'+i+'" data-r="'+e(s.ref)+'">'}),'<b>'+sum(a)+'</b>',a.length?'Paid':'Unpaid'])}));
+  m.querySelectorAll('[data-m]').forEach(i=>i.onchange=()=>{if(!i.value.trim())return;i.disabled=true;send('pay',{ref:i.dataset.r,month:+i.dataset.m,year,receipt:i.value,penalty:i.parentNode.querySelector('[type=checkbox]').checked}).then(()=>i.disabled=false)});
+  m.querySelectorAll('[data-void]').forEach(b=>b.onclick=()=>confirm('Cancel this payment?')&&send('void',{ref:b.dataset.r,month:+b.dataset.void,year}))}
+ if(tab==='report'){const by=Object.keys(P).map(k=>[P[k],sum(S.filter(s=>s.prog===k).flatMap(paid))]);
+  const C3=['#076c2a','#fbd203','#200670'],all=by.reduce((t,x)=>t+x[1],0);let at=0;const g=by.map((x,k)=>{const a=at;at+=all?x[1]/all*100:0;return C3[k]+' '+a+'% '+at+'%'}).join();
+  m.innerHTML='<div class="chart"><div class="pie" style="background:'+(all?'conic-gradient('+g+')':'#ddd')+'"></div>'+table(['Program','Birr','%'],by.map(([n,v],k)=>td(['<i style="background:'+C3[k]+'"></i>'+n,v,all?Math.round(v/all*100)+'%':'0%'])))+'</div><br>'+table(['ID','Name','Program','Months paid','Total (Birr)'],S.map(s=>td([e(s.id),e(s.name),P[s.prog],paid(s).length,sum(paid(s))])))}
+ if(tab==='unpaid'){const due=year<ny-7?10:cur+1;m.innerHTML=table(['ID','Name','Phone','Unpaid months','Penalty','Total (Birr)'],S.map(s=>{const has=paid(s).map(p=>+p.month),u=M.map((_,i)=>i).filter(i=>i<due&&!has.includes(i));if(!u.length)return'';const c=C[s.prog],one=C.penType==='percent'?c.month*C.pen/100:+C.pen,pen=one*u.filter(i=>year<ny-7||i<cur).length;return td([e(s.id),e(s.name),e(s.phone),u.map(i=>M[i]).join(', '),pen,u.length*c.month+(u.includes(0)?s.reg:0)+pen])}))}
+ if(tab==='set'){const n=(id,v)=>'<input type="number" min="0" id="'+id+'" value="'+v+'">';
+  m.innerHTML=table(['Program','Registration fee','Monthly fee'],Object.keys(P).map(k=>td([P[k],n(k+'r',C[k].reg),n(k+'m',C[k].month)])))+'<p>Penalty <select id="pt"><option value="fixed">Fixed</option><option value="percent"'+(C.penType==='percent'?' selected':'')+'>%</option></select> '+n('pv',C.pen)+' <button id="sc">Save</button></p>';
+  $('#sc').onclick=()=>{const c={penType:$('#pt').value,pen:+$('#pv').value};Object.keys(P).forEach(k=>c[k]={reg:+$('#'+k+'r').value,month:+$('#'+k+'m').value});send('cfg',{cfg:c})};}}
+load();
+</script><script src="lang.js"></script>

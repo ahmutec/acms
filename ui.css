@@ -1,11 +1,24 @@
-:root{--ui:#0b6b36;--ui-h:#084f28;--ui-t:#fff}
-.btn,.sbtn,button.pri,#topnav>button,#topnav>a,#topnav .ddT,.tabs button,#regNav a,#actSel{
+:root{--ui:#076c2a;--ui-h:#044a1c;--ui-t:#fff;--ui-l:#e6f4ec}
+/* green buttons on the green / building background */
+:is(.btn,.sbtn,.tbtn,button.tb,button.pri,button.act,#topnav>button,#topnav>a,#topnav .ddT,.tabs button,#regNav a,#actSel,#goHome,#langBtn,form button[type=submit]):not(.dng):not(.linkbtn):not(.link){
  background:var(--ui)!important;color:var(--ui-t)!important;border:1px solid var(--ui)!important;border-radius:8px!important;
- padding:8px 14px!important;cursor:pointer;text-decoration:none;transition:background .15s}
-.btn:hover,.sbtn:hover,#topnav>button:hover,#topnav>a:hover,#topnav .ddT:hover,.tabs button:hover,#regNav a:hover,#actSel:hover{background:var(--ui-h)!important}
-#topnav>.on,#topnav .dd.on .ddT,.tabs button.on{background:var(--ui-h)!important;box-shadow:inset 0 -3px #b8892a}
-:is(button,a,select):focus-visible{outline:3px solid #b8892a;outline-offset:2px}
-button:disabled{opacity:.6;cursor:wait}
+ padding:8px 14px;cursor:pointer;text-decoration:none;box-shadow:none;transition:background .15s}
+:is(.btn,.sbtn,.tbtn,button.tb,button.pri,#topnav>button,#topnav>a,#topnav .ddT,.tabs button,#regNav a,#actSel,#goHome,#langBtn,form button[type=submit]):not(.dng):not(.linkbtn):not(.link):hover{background:var(--ui-h)!important;color:var(--ui-t)!important}
+/* secondary buttons: white with a green edge */
+:is(.btn.ghost,.sbtn:not(.pri)):not(.dng){background:#fff!important;color:var(--ui)!important}
+:is(.btn.ghost,.sbtn:not(.pri)):not(.dng):hover{background:var(--ui-l)!important;color:var(--ui-h)!important}
+.cs-btn,.cs-list,.pgSel,.sheetpick select{border-color:var(--ui)!important}
+header .tbtn,header button.tb{border-color:#fff!important}
+#topnav>.on,#topnav .dd.on .ddT,.tabs button.on,nav.tabs button[aria-selected=true]{background:var(--ui-h)!important;color:#fff!important;box-shadow:inset 0 -3px #fbd203}
+body>header nav a[aria-current],body>nav a.on{background:var(--ui)!important;color:#fff!important}
+:is(button,a,select):focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
+button:disabled{opacity:.55;cursor:not-allowed}
+#topnav .dd.on{background:none!important;box-shadow:none!important}
+#langBtn{position:fixed;inset-block-end:14px;inset-inline-end:14px;z-index:9999;font:700 14px system-ui}
+/* one language at a time; printed documents keep their own layout */
+.ar1{display:none}
+.page,.sheet,.sl,#printBox{direction:ltr}
+@media print{#langBtn{display:none!important}}
 [aria-busy=true]::after{content:"";display:inline-block;width:1em;height:1em;margin-inline-start:8px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:uispin .7s linear infinite}
 @keyframes uispin{to{transform:rotate(1turn)}}
 #regNav{display:flex;flex-wrap:wrap;gap:6px;padding:10px}
@@ -15,7 +28,7 @@ button:disabled{opacity:.6;cursor:wait}
  body.vnav #topnav>*{text-align:start;width:100%;box-sizing:border-box;flex:none}
  body.vnav #topnav .burger{display:none}
 }
-@media print{body.vnav{padding:0}#regNav,#actSel{display:none!important}}
+@media print{body.vnav{padding:0}#regNav,#actSel,#docBar{display:none!important}}
 .pgSel{display:block;width:100%;margin-bottom:6px;padding:8px;border-radius:8px}
 #topnav [data-pg=tc1],#topnav [data-pg=tc2],#topnav [data-pg=tc3],#topnav [data-pg=tc5]{display:none!important}
 body.embed #topnav,body.embed header,body.embed footer{display:none!important}

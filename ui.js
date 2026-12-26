@@ -15,7 +15,7 @@ function clean(){
 }
 function actions(){
   const bar=$('.panel.actions'); if(!bar)return;
-  const ids=['btnTranscript','btnCertificate','btnBoth','btnGrade','btnEdit','btnPrint'];
+  const ids=['btnTranscript','btnCertificate','btnBoth','btnGrade','btnEdit','btnPrint','btnPdf'];
   const sel=document.createElement('select'); sel.id='actSel';
   sel.add(new Option('Actions · الإجراءات',''));
   ids.forEach(id=>{const b=document.getElementById(id); if(!b)return;
@@ -23,13 +23,17 @@ function actions(){
   sel.onchange=()=>{const b=document.getElementById(sel.value); sel.value='';
     if(b&&!b.hidden&&!b.disabled)b.click();};
   bar.prepend(sel);
+  // the list follows the buttons (their text changes with the language)
+  setInterval(()=>[...sel.options].forEach(o=>{const b=o.value&&document.getElementById(o.value); if(!b)return;
+    const c=b.cloneNode(true), hide=document.documentElement.lang==='ar'?'.enx':'.arx'; c.querySelectorAll(hide).forEach(x=>x.remove());
+    const t=c.textContent.replace(ICON,'').trim(); if(o.textContent!==t)o.textContent=t;}),600);
 }
 if(page==='admin.html'){
-  document.querySelectorAll('#topnav a[href="fee.html"],#topnav a[href="Teacher.html"]').forEach(a=>a.remove());
+  document.querySelectorAll('#topnav #topnav a[href="Teacher.html"]').forEach(a=>a.remove());
   actions();
   const em=new URLSearchParams(location.search).get('embed');
-  if(em){const t=setInterval(()=>{const nav=$('#topnav'),btn=$('#topnav [data-pg="'+em+'"]');
-    if(btn&&nav.offsetParent){btn.click();document.body.classList.add('embed');clearInterval(t);}},400);}
+  if(em){const t=setInterval(()=>{const btn=$('#topnav [data-pg="'+em+'"]');
+    const app=$('#appView'); if(btn&&app&&!app.hidden&&!btn.hidden){btn.click();document.body.classList.add('embed');clearInterval(t);}},400);}
 }else{
   // spinner on the clicked button while its request runs (admin.html has its own)
   let last=null,n=0; const f=window.fetch;
@@ -41,12 +45,18 @@ if(page==='registration.html'&&location.hash!=='#staff'){const a=document.create
 if(page==='registration.html'&&location.hash==='#staff'){
   const nav=document.createElement('nav'); nav.id='regNav';
   const frame=document.createElement('iframe'); frame.id='regFrame'; frame.title='Registrar';
-  [['','Registration · التسجيل'],['admin.html?embed=current','Students · الطلاب'],['admin.html?embed=tc1','Teachers data · المعلمون'],
-   ['admin.html?embed=tc2','Course assign · توزيع المقررات'],['admin.html?embed=tc3','Period allotment · الحصص'],['admin.html?embed=tc5','Semester results · النتائج'],
-   ['Teacher.html','Marklist approval · اعتماد الدرجات'],['students-list.html','Registered students, slip, ID · المسجّلون'],['fee.html','Cashier · أمين الصندوق'],['admin.html','Admin · الإدارة']]
-  .forEach(([h,t])=>{const a=document.createElement('a');a.href=h||'#staff';a.textContent=t;nav.append(a);
-    if(h!=='admin.html')a.onclick=e=>{e.preventDefault();document.body.classList.toggle('framed',!!h);if(h)frame.src=h;
-      nav.querySelectorAll('a').forEach(x=>x.classList.toggle('on',x===a));};});
+  const st=document.createElement('style');
+  st.textContent='#regNav{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px;padding:10px;background:#076c2a;border-bottom:4px solid #fbd203;overflow:visible}#regNav .m{display:contents}#regNav button,#regNav>a{font:700 15px system-ui;border:0;border-radius:8px;padding:10px 18px;background:#fff;color:#076c2a;cursor:pointer;text-decoration:none}#regNav .m.open>button{background:#fbd203;color:#05005c}#regNav>a{order:1}#regNav .s{display:none;order:2;flex-basis:100%;flex-wrap:wrap;gap:8px}#regNav .m.open .s{display:flex}#regNav .s a:not(#_){padding:8px 14px!important;border-radius:8px!important;background:#e6f4ec!important;color:#044a1c!important;border-color:#e6f4ec!important;text-decoration:none}';
+  document.head.append(st);
+  const show=h=>{document.body.classList.toggle('framed',!!h);if(h)frame.src=h;nav.querySelectorAll('.m').forEach(m=>m.classList.remove('open'));};
+  [['Registration · التسجيل',[['Register',''],['Slip','students-list.html#slip'],['ID card','students-list.html#id']]],
+   ['Teachers · المعلمون',[['Mark list','Teacher.html'],['Attendance','Teacher.html#attendance']]]].forEach(([t,items])=>{
+    const m=document.createElement('div');m.className='m';const b=document.createElement('button');b.type='button';b.textContent=t;
+    const s=document.createElement('div');s.className='s';
+    b.onclick=()=>{const o=!m.classList.contains('open');nav.querySelectorAll('.m').forEach(x=>x.classList.remove('open'));m.classList.toggle('open',o);};
+    items.forEach(([n,h])=>{const a=document.createElement('a');a.href=h||'#staff';a.textContent=n;a.onclick=e=>{e.preventDefault();show(h)};s.append(a);});
+    m.append(b,s);nav.append(m);});
+  const home=document.createElement('a');home.href='index.html';home.textContent='Home · الرئيسية';nav.append(home);
   document.body.prepend(nav,frame);
 }
 // program + academic entry for every batch list
@@ -101,40 +111,8 @@ window.ttClick=function(e,el,d,render){
   }
   return true;
 };
-if(page==='admin.html'){
-  const load=(src)=>new Promise((ok,no)=>{if(window.html2pdf)return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s);});
-  const sel=$('#actSel');
-  if(sel){
-    sel.add(new Option('Download PDF · تنزيل','pdf'));
-    const old=sel.onchange;
-    sel.onchange=async()=>{if(sel.value!=='pdf')return old(); sel.value='';
-      const out=$('#output'); if(!out.textContent.trim())return alert('Open a transcript or certificate first · افتح السجل أو الشهادة أولا');
-      await load('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js');
-      const land=out.firstElementChild&&out.firstElementChild.offsetWidth>out.firstElementChild.offsetHeight;
-      html2pdf().set({filename:'awolia-record.pdf',margin:0,html2canvas:{scale:2},jsPDF:{unit:'mm',format:'a4',orientation:land?'landscape':'portrait'},pagebreak:{mode:['css','legacy']}}).from(out).save();};
-  }
-  const csv=t=>t.replace(/^\ufeff/,'').split(/\r?\n/).filter(x=>x.trim()).map(l=>(l.match(/("([^"]|"")*"|[^,]*)(,|$)/g)||[]).map(c=>c.replace(/,$/,'').replace(/^"|"$/g,'').replace(/""/g,'"').trim()));
-  setInterval(()=>{
-    // editor buttons sit below the transcript / certificate
-    const ed=$('#editor'), bar=$('#editor .ed-tools'), dock=$('#edDock');
-    if(bar){if(dock)dock.remove(); bar.id='edDock'; $('#output').after(bar);}
-    else if(dock&&(ed.hidden||!ed.innerHTML.trim()))dock.remove();
-    // CSV import for each semester: title, arabic, code, cr
-    document.querySelectorAll('#suPane [data-sem]').forEach(card=>{
-      if(card.querySelector('.imp'))return;
-      const lab=document.createElement('label'); lab.className='imp'; lab.textContent='Import courses (CSV: title, Arabic, code, Cr) · استيراد المقررات ';
-      const f=document.createElement('input'); f.type='file'; f.accept='.csv'; lab.append(f); card.append(lab);
-      f.onchange=async()=>{
-        const rows=csv(await f.files[0].text()).filter(r=>r[0]&&!/^(course )?title$/i.test(r[0])), body=card.querySelector('tbody'), tpl=body.querySelector('tr[data-crs]');
-        if(!rows.length||!tpl)return;
-        body.replaceChildren(...rows.map((r,i)=>{const tr=tpl.cloneNode(true); tr.cells[0].textContent=i+1;
-          ['title','ar','code','cr'].forEach((k,j)=>{const x=tr.querySelector('[data-k="'+k+'"]'); if(x)x.value=r[j]||'';}); return tr;}));
-        f.value=''; alert(rows.length+' courses loaded. Check them, then press Submit · راجع ثم اضغط إرسال');
-      };
-    });
-  },600);
-}
-
+(function(){
+const page=location.pathname.split('/').pop(), $=s=>document.querySelector(s);
 /* plain Users table: no emoji, short dates, worded buttons */
 setInterval(()=>{
   document.querySelectorAll('#uTable td, #uTable td *').forEach(el=>el.childNodes.forEach(n=>{
@@ -167,32 +145,21 @@ if(page==='Teacher.html'){
   };
 }
 
-/* server messages in English · Arabic, and student photos in the marklist and student dashboard */
+/* student photos in the marklist and the student dashboard */
 (function(){
-  const M={'ለዲፓርትመንት ሄድ እና ለሬጅስትራር ብቻ':'Department head and Registrar only · لرئيس القسم والمسجل فقط',
-  'መምህሩ ገና አላረጋገጠም ወይም ፈቃድ የለዎትም':'Not confirmed by the teacher, or no permission · لم يؤكد المعلم أو لا صلاحية','ለሬጅስትራር ብቻ':'Registrar only · للمسجل فقط',
-  'ሁሉም ኮርሶች በዲፓርትመንት መረጋገጥና በሬጅስትራር መጽደቅ አለባቸው':'All courses need department confirmation and registrar approval · يجب تأكيد القسم واعتماد المسجل',
-  'በትራንስክሪፕት ሺት ላይ ተማሪው የለም':'student not on the transcript sheet · الطالب غير موجود','ኮርሱ በሺቱ ላይ የለም':'course not on the sheet · المقرر غير موجود','ማርኩ አልተሟላም':'mark incomplete · الدرجة ناقصة',
-  'ሺቱ ላይ ሌላ ዋጋ አለ':'sheet has another value · قيمة مختلفة','ቅድመ እይታ፦ የሚጻፉ ማርኮች':'Preview, marks to write · معاينة:','ተላልፏል፦':'Transferred · تم الترحيل:','ያልተላለፉ':'Not transferred · لم يرحل',
-  'ለዚህ ገጽ ፈቃድ የለዎትም':'No permission for this page · لا صلاحية','ቀናት፣ ክፍለጊዜ (1-12)፣ ደቂቃ (20-180) እና መጀመሪያ ሰዓት ያስተካክሉ':'Check days, periods (1-12), minutes (20-180) and start time · راجع الإعدادات',
-  'የሬጅስትራር አካውንት እዚህ አይቀየርም':'The registrar account cannot be changed here · لا يمكن تغيير حساب المسجل','መምህሩ አልተገኘም':'Teacher not found · المعلم غير موجود',
-  'መጀመሪያ የመምህሩን የኮርስ ምደባ ያጥፉ':'Remove the course assignments of this teacher first · احذف توزيع المقررات أولا','የመግቢያ መታወቂያ:':'Login ID · المعرف:','ጊዜያዊ የይለፍ ቃል:':'Temporary password · كلمة المرور المؤقتة:',
-  'ሁሉንም ይሙሉ (ክፍለጊዜ 1-10)':'Fill all fields (periods 1-10) · املأ كل الحقول'};
+  if(page!=='Teacher.html'&&page!=='dash_student.html')return;
   const f=window.fetch, photos={};
-  const post=o=>f(window.ARMS_API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(o)}).then(r=>r.json()).then(j=>{if(j.ok)Object.assign(photos,j.data)}).catch(()=>{});
-  const img=src=>{const i=new Image();i.src=src;i.className='stPhoto';return i};
-  window.fetch=function(u,o){return f.apply(this,arguments).then(async r=>{
+  const post=o=>f(window.ARMS_API||(typeof API_URL!=='undefined'?API_URL:''),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(o)}).then(r=>r.json()).then(j=>{if(j.ok)Object.assign(photos,j.data)}).catch(()=>{});
+  const img=src=>{const i=new Image();i.src=src;i.className='stPhoto';i.alt='';return i};
+  window.fetch=function(u,o){
     let q={};try{q=JSON.parse(o.body)}catch(e){}
     if(q.action==='mk_grid')post({action:'dash_photos',token:q.token,assignId:q.assignId});
-    if(q.action==='dash_student')post({action:'dash_photos',token:q.token}).then(()=>{const p=Object.values(photos)[0];if(p&&!$('.stPhoto'))document.body.prepend(img(p));});
-    if(!String(u).includes('script.google'))return r;
-    let t=await r.clone().text(); if(!/[\u1200-\u137F]/.test(t))return r;
-    Object.keys(M).sort((a,b)=>b.length-a.length).forEach(k=>t=t.split(k).join(M[k]));
-    return new Response(t,{status:200});
-  });};
+    if(q.action==='dash_student')post({action:'dash_photos',token:q.token});
+    return f.apply(this,arguments);
+  };
   setInterval(()=>{
-    if(page==='Teacher.html')document.querySelectorAll('td').forEach(td=>{const p=photos[td.textContent.trim()];if(p&&!td.querySelector('img'))td.prepend(img(p));});
-    const ph=['registrar','registrarAr'];
-    ph.forEach((k,i)=>document.querySelectorAll('[data-f="'+k+'"],#ra_'+k).forEach(x=>{if(!i&&x.placeholder!=='Ahmed Muhye')x.placeholder='Ahmed Muhye';}));
+    if(page==='Teacher.html')document.querySelectorAll('td.sticky2').forEach(td=>{const p=photos[td.textContent.trim()];if(p&&!td.querySelector('img'))td.prepend(img(p));});
+    else{const p=Object.values(photos)[0], app=$('#app'); if(p&&app&&app.textContent.trim()&&!app.querySelector('.stPhoto'))app.prepend(img(p));}
   },700);
+})();
 })();

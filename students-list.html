@@ -19,10 +19,11 @@ body{font:14px system-ui,sans-serif;margin:12px}table{border-collapse:collapse;w
 <button class="btn" id="sl">Slip · قسيمة التسجيل</button> <button class="btn" id="id">ID card · بطاقة الطالب</button></p>
 <p id="msg"></p></div>
 <div id="list"></div><div id="out"></div>
+<style>[hidden]{display:none!important}</style>
 <script src="config.js"></script>
 <script>
 const $=i=>document.getElementById(i), esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const C={regId:'Student ID',name:'Name',sex:'Sex',phone:'Phone',program:'Program',semNo:'Semester',entryYear:'Entry',status:'Status',fee:'Fee'};
+const C={regId:'Student ID',name:'Name',sex:'Sex',phone:'Phone',program:'Program',semNo:'Semester',entryYear:'Entry',status:'Status',pay:'Payment status'};
 let ROWS=[];
 async function api(o){
   let t='';try{t=sessionStorage.getItem('arms_tok')||''}catch(e){}
@@ -41,8 +42,14 @@ function draw(){
 }
 $('cols').innerHTML=Object.entries(C).map(([k,v])=>'<label><input type="checkbox" value="'+k+'" checked> '+v+'</label>').join('');
 $('cols').onchange=$('q').oninput=draw;
-$('pl').onclick=()=>{$('out').innerHTML='';$('list').hidden=false;print()};
-$('dl').onclick=()=>{
+let act='';
+const pick=a=>{act=a;$('out').innerHTML='';$('list').hidden=false;$('cols').hidden=$('go').hidden=false;$('go').textContent=a==='print'?'Print now':'Download now'};
+const done=()=>{$('cols').hidden=$('go').hidden=true;document.querySelectorAll('#cols input').forEach(i=>i.checked=true);draw()};
+$('pl').onclick=()=>pick('print');$('dl').onclick=()=>pick('csv');
+$('cols').hidden=true;
+$('cols').insertAdjacentHTML('afterend','<button class="btn no" id="go" hidden>OK</button>');
+$('go').onclick=()=>{if(act==='print'){$('go').hidden=$('cols').hidden=true;print()}else csvOut();done()};
+const csvOut=()=>{
   const k=cols(), cell=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
   const csv=[k.map(x=>C[x]),...shown().map(r=>k.map(x=>r[x]))].map(a=>a.map(cell).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='registered-students.csv';a.click();
@@ -80,6 +87,12 @@ function cards(d){
 $('out').onclick=e=>{const box=e.target.closest('.ph');if(!box)return;const f=document.createElement('input');f.type='file';f.accept='image/*';
   f.onchange=()=>{const img=new Image();img.className='ph';img.src=URL.createObjectURL(f.files[0]);box.replaceWith(img)};f.click()};
 $('sl').onclick=()=>make('slip');$('id').onclick=()=>make('id');
-api({action:'rg_list'}).then(d=>{ROWS=d;draw()}).catch(fail);
+function view(){const h=location.hash;
+  $('sl').hidden=h==='#id';$('id').hidden=h==='#slip';$('out').innerHTML='';$('msg').textContent='';$('list').hidden=false;}
+addEventListener('hashchange',view);
+const load=()=>api({action:'rg_list'}).then(async d=>{const p=new Set(await api({action:'fee_m_status'}).catch(()=>null)||[]);ROWS=d.map(r=>({...r,pay:p.has(r.refNo)?'Paid':'Unpaid'}));draw()}).catch(fail);
+load();
+view();
 </script>
-<link rel="stylesheet" href="ui.css">
+<style>body{font-family:system-ui;background:#f3f8f4;margin:0;padding:14px}#list{overflow:auto}#list table{background:#fff;border-collapse:collapse;width:100%}#list th{background:#076c2a;color:#fff}#list td,#list th{border:1px solid #cfe3d5;padding:8px}#cols{display:flex;flex-wrap:wrap;gap:12px;padding:10px;background:#fff;border-radius:8px;margin:8px 0}#cols[hidden],[hidden]{display:none!important}@media print{.no,#cols,#go{display:none!important}body{background:#fff;padding:0}#list th{color:#000}}</style>
+<script src="lang.js"></script><link rel="stylesheet" href="ui.css">

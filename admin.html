@@ -25,8 +25,8 @@
 
   <section class="lp-hero" id="lpHero">
     <img id="heroLogo" class="hlogo" alt="Awolia College">
-    <div class="wel-ar">مرحبًا بكم</div>
-    <div class="wel-en">Welcome</div>
+    <div class="wel-ar" data-l="ar">مرحبًا بكم</div>
+    <div class="wel-en" data-l="en">Welcome</div>
     <div class="col-ar" data-l="ar">كلية الأولية للغة العربية وآدابها</div>
     <div class="col-en" data-l="en">Awolia College of Arabic Language and Literature</div>
     <div class="sys-en" data-l="en">Academic Records Management System (ARMS)</div>
@@ -109,7 +109,7 @@
   <button data-pg="tc4">🔐 Page permissions</button>
   <button data-pg="tc5">✅ Semester results</button>
   <a href="registration.html#staff" target="_blank" style="display:block;padding:8px 12px;color:inherit">📝 Registrar</a>
-  <a href="fee.html" target="_blank" style="display:block;padding:8px 12px;color:inherit">💵 Cashier</a>
+  <a href="fee-collection.html" target="_blank" style="display:block;padding:8px 12px;color:inherit">💵 Fee collection</a>
   <a href="Teacher.html" target="_blank" style="display:block;padding:8px 12px;color:inherit">☑ Marklist approval</a>
   <button data-pg="users">👥 Users <span class="arx">المستخدمون</span></button>
   <button data-pg="settings">⚙ Settings <span class="arx">الإعدادات</span></button>
@@ -172,13 +172,20 @@
       <button class="btn gold" id="btnEdit">✏️ Enter grades <span class="arx">إدخال الدرجات</span></button>
       <button class="btn ghost" id="btnHist" hidden>📜 History <span class="arx">السجل</span></button>
       <span class="sp"></span>
-      <button class="btn dark" id="btnPrint">🖨 Print / PDF</button>
+      <button class="btn dark" id="btnPrint">🖨 Print · طباعة</button>
+      <button class="btn dark" id="btnPdf">⬇ Download PDF · تنزيل PDF</button>
     </div>
     <div id="status" class="status no-print"></div>
 
     <div id="editor" class="panel editor no-print" hidden></div>
     <main id="output">
     </main>
+    <div id="docBar" class="panel actions no-print" hidden>
+      <button class="btn ghost" id="docPrev" type="button">◀ Previous · السابق</button>
+      <button class="btn ghost" id="docNext" type="button">Next · التالي ▶</button>
+      <span class="sp"></span>
+      <button class="btn" id="docEdit" type="button">✏️ Enter grades · إدخال الدرجات</button>
+    </div>
   </section>
 </div>
 
@@ -192,6 +199,7 @@
   </div>
 </footer>
 
+<script src="lang.js"></script>
 <script>
   /* ============ SETTINGS ============
      • When opened inside Apps Script (Web App): leave API_URL empty.
@@ -363,17 +371,9 @@
 
   /* ---------- EN / AR language switch ----------
      One language at a time. Texts written as  "English · عربي"  and  English <span class="arx">عربي</span>  are
-     split automatically; only the Welcome message of the landing page shows both languages. */
+     split automatically (lang.js). */
   const AR_RE = /[\u0600-\u06FF]/;
-  function T(s) {                                   // "English · عربي"  ->  the part of the current language
-    s = String(s == null ? '' : s);
-    if (!AR_RE.test(s) || s.indexOf(' · ') < 0) return s;
-    const en = [], ar = [];
-    s.split(' · ').forEach(p => (AR_RE.test(p) ? ar : en).push(p));
-    return (LANG === 'ar' ? (ar.length ? ar : en) : (en.length ? en : ar)).join(' · ');
-  }
-  const _alert = window.alert.bind(window), _confirm = window.confirm.bind(window);
-  window.alert = m => _alert(T(m)); window.confirm = m => _confirm(T(m));
+  const T = s => window.I18N.T(s);
 
   const LSKIP = '.page,#list,#lfBody,[data-nolang],script,style,textarea';
   function applyLang(root) {
@@ -396,25 +396,6 @@
       const wrap = document.createElement('span'); wrap.className = 'enx';
       run[0].parentNode.insertBefore(wrap, run[0]); run.forEach(x => wrap.appendChild(x));
     });
-    // 2) text nodes of the form  "English · عربي"
-    const tw = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
-      { acceptNode: x => x.nodeType === 1 ? (x.matches(LSKIP + ',.arx') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP) : NodeFilter.FILTER_ACCEPT });
-    const list = []; while (tw.nextNode()) list.push(tw.currentNode);
-    list.forEach(t => {
-      if (t._o === undefined) t._o = (AR_RE.test(t.nodeValue) && t.nodeValue.indexOf(' · ') >= 0) ? t.nodeValue : null;
-      if (t._o === null) return;
-      const v = T(t._o); if (t.nodeValue !== v) t.nodeValue = v;
-    });
-    // 3) placeholder / title attributes
-    root.querySelectorAll('[placeholder],[title]').forEach(e => {
-      if (e.closest(LSKIP)) return;
-      ['placeholder', 'title'].forEach(k => {
-        if (!e.hasAttribute(k)) return;
-        const ok = 'o' + k;
-        if (e.dataset[ok] === undefined) { const v = e.getAttribute(k); e.dataset[ok] = (AR_RE.test(v) && v.indexOf(' · ') >= 0) ? v : ''; }
-        if (e.dataset[ok]) e.setAttribute(k, T(e.dataset[ok]));
-      });
-    });
   }
   function setLang(l) {
     LANG = l === 'ar' ? 'ar' : 'en';
@@ -422,9 +403,10 @@
     const h = document.documentElement; h.lang = LANG; h.dir = LANG === 'ar' ? 'rtl' : 'ltr';
     document.body.classList.toggle('lang-ar', LANG === 'ar'); document.body.classList.toggle('lang-en', LANG !== 'ar');
     document.querySelectorAll('.langtgl').forEach(b => { b.title = LANG === 'ar' ? 'English' : 'العربية'; });
-    applyLang(document.body); tick(); fitLogin();
+    window.I18N.set(LANG); applyLang(document.body); tick(); fitLogin();
     try { if (ALL.length) drawList(); } catch (e) {}
   }
+  window.setAcmsLang = setLang;
   document.addEventListener('click', e => { if (e.target.closest('.langtgl')) setLang(LANG === 'ar' ? 'en' : 'ar'); });   // switches ONLY when the button is clicked
   (function () {                                    // translate everything the page draws later (lists, modals, messages)
     const q = new Set(); let raf = 0;
@@ -746,7 +728,7 @@ if (e.target.closest('[data-save]')) { const data = { days: [...el.querySelector
       if (ty === 'sex') return `<td><select data-native data-i="${i}" data-k="${k}">${['Male', 'Female'].includes(v) ? '' : `<option value="${esc(v)}" selected>${esc(v) || '—'}</option>`}<option value="Male" ${v === 'Male' ? 'selected' : ''}>Male · ذكر</option><option value="Female" ${v === 'Female' ? 'selected' : ''}>Female · أنثى</option></select></td>`;
       return `<td><input data-i="${i}" data-k="${k}" ${ty === 'rtl' ? 'class="rtl" dir="rtl"' : ''} value="${esc(v)}"></td>`;
     };
-    box.innerHTML = `<div class="note"><b id="edCount">${idx.length}</b> / ${EDD.rows.length} student(s) · طالب — change any cell, then press <b>Save</b> on the row or <b>Save all changes</b>. Only authorised users can edit. · عدّل أي خلية ثم اضغط حفظ.</div>
+    box.innerHTML = `<div class="note"><b id="edCount">${idx.length}</b> / ${EDD.rows.length} <span data-l="en">student(s) — change any cell, then press <b>Save</b> on the row or <b>Save all changes</b>. Only authorised users can edit.</span><span data-l="ar">طالب — عدّل أي خلية ثم اضغط حفظ. التعديل للمصرح لهم فقط.</span></div>
       <div class="actions-row" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0"><button class="btn primary" id="edSaveAll" type="button" ${nDirty ? '' : 'disabled'}>💾 Save all changes · حفظ كل التغييرات (<span id="edDirty">${nDirty}</span>)</button><span id="edMsg">${msg ? esc(msg) : ''}</span></div>
       <div class="ed-wrap"><table class="tb ed-tbl"><thead><tr><th>#</th><th>ID · الرقم</th>${fs.map(f => `<th>${f[1]}</th>`).join('')}<th></th></tr></thead><tbody>
       ${idx.map((i, n) => { const r = EDD.rows[i]; return `<tr data-i="${i}" data-id="${esc(r.id)}" class="${Object.keys(eddDiff(r)).length ? 'dirty' : ''}"><td class="n">${n + 1}</td><td class="n"><b>${esc(r.id)}</b></td>${fs.map(f => cell(r, i, f)).join('')}<td><button class="sbtn pri" type="button" data-sv="${i}">💾</button></td></tr>`; }).join('') || `<tr><td colspan="${fs.length + 3}">Nothing found · لا توجد نتائج</td></tr>`}
@@ -868,7 +850,7 @@ if (e.target.closest('[data-save]')) { const data = { days: [...el.querySelector
     const stick = (k) => k === 0 ? ' lsA' : k === 1 ? ' lsB' : '';
     const hdr = d.head.slice(0, -1).map(h => `<tr>${grp(h).map((x, k) => `<th colspan="${x.n}" class="g${stick(k)}">${esc(x.v)}</th>`).join('')}</tr>`).join('');
     const last = d.head[d.head.length - 1];
-    body.innerHTML = `<div class="note"><b>${rows.length}</b> student(s) · طالب &nbsp;|&nbsp; ♂ Male · ذكر: <b>${male}</b> &nbsp; ♀ Female · أنثى: <b>${fem}</b></div>
+    body.innerHTML = `<div class="note"><b>${rows.length}</b> <span data-l="en">student(s)</span><span data-l="ar">طالب</span> &nbsp;|&nbsp; ♂ <span data-l="en">Male</span><span data-l="ar">ذكر</span>: <b>${male}</b> &nbsp; ♀ <span data-l="en">Female</span><span data-l="ar">أنثى</span>: <b>${fem}</b></div>
       <div class="ic-wrap ls-wrap"><table class="ic ls"><thead>${hdr}<tr>${ord.map((i, k) => `<th class="${stick(k).trim()}">${esc(last[i])}</th>`).join('')}</tr></thead>
       <tbody>${rows.map(r => `<tr>${ord.map((i, k) => `<td class="${k < 3 && k !== 1 ? 'n' : ''}${stick(k)}">${esc(r[i])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${ord.length}">Nothing found · لا توجد نتائج</td></tr>`}</tbody></table></div>`;
     lsButtons();
@@ -1019,6 +1001,8 @@ if (e.target.closest('[data-save]')) { const data = { days: [...el.querySelector
   const PERM_SHORT = { viewCurrent: '📗 Current · الحالي', viewFormer: '🎓 Former · السابق', transcript: '📄 Transcript', certificate: '🏅 Certificate', editGrades: '✏️ Grades · الدرجات', editConfig: '📝 Setup · الإعداد', editData: '✏️ Edit data · تعديل' };
   Object.assign(PERM_LBL, { view: 'View · عرض', add: 'Add · إضافة', edit: 'Edit · تعديل', delete: 'Delete · حذف' });
   Object.assign(PERM_SHORT, { view: '👁 View', add: '➕ Add', edit: '✏️ Edit', delete: '🗑 Delete' });
+  Object.assign(PERM_LBL, { fee_pay: 'Fee payment · الدفع', fee_report: 'Fee report · تقرير الرسوم', fee_unpaid: 'Unpaid tuition · غير المدفوع' });
+  Object.assign(PERM_SHORT, { fee_pay: '💵 Payment', fee_report: '📊 Fee report', fee_unpaid: '⏳ Unpaid' });
   PERM_LBL.register = 'Register: students · courses · admins · التسجيل: الطلاب · المقررات · الإداريون'; PERM_SHORT.register = '🗂 Register · التسجيل';
   let USERS = [];
   async function renderUsers() {
@@ -1043,7 +1027,7 @@ if (e.target.closest('[data-save]')) { const data = { days: [...el.querySelector
   const appUrl = () => IN_GAS ? '' : (location.origin + location.pathname);
   const okMail = v => /^[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(v);
   const mailNote = r => !r ? '' : r.emailSent
-    ? `<div class="note" style="background:#e6f4ec;border-color:#bfe0cb;color:#074d26">✉ Email sent to <b>${esc(r.email || '')}</b> · تم إرسال البريد إلى <b>${esc(r.email || '')}</b></div>`
+    ? `<div class="note" style="background:#e6f4ec;border-color:#bfe0cb;color:#074d26">✉ <span data-l="en">Email sent to</span><span data-l="ar">تم إرسال البريد إلى</span> <b>${esc(r.email || '')}</b></div>`
     : (r.emailError ? `<div class="note">⚠ ${esc(r.emailError)}</div>` : '');
   function userModal(u) {
     const isNew = !u, nid = isNew ? nextUserId() : '';
@@ -1114,6 +1098,9 @@ if (e.target.closest('[data-save]')) { const data = { days: [...el.querySelector
   /* ---------- Permissions: pick the role / user, then tick View · Add · Edit · Delete for every function ---------- */
   const PM_COLS = [['view', '👁 View', 'عرض'], ['add', '➕ Add', 'إضافة'], ['edit', '✏️ Edit', 'تعديل'], ['delete', '🗑 Delete', 'حذف']];
   const PM_ROWS = [
+    ['💵 Fee collection: Payment', 'تحصيل الرسوم: الدفع', { view: 'fee_pay' }],
+    ['💵 Fee collection: Report', 'تحصيل الرسوم: التقرير', { view: 'fee_report' }],
+    ['💵 Fee collection: Unpaid tuition', 'تحصيل الرسوم: غير المدفوع', { view: 'fee_unpaid' }],
     ['👥 Users & permissions (all)', 'المستخدمون والصلاحيات (الكل)', { view: 'manageUsers' }],
 ['&nbsp;&nbsp;↳ Create / edit users & permissions', 'إنشاء / تعديل المستخدمين والصلاحيات', { edit: 'users_edit' }],
 ['&nbsp;&nbsp;↳ Delete users', 'حذف المستخدمين', { delete: 'users_delete' }],
@@ -1505,13 +1492,14 @@ if (e.target.closest('[data-save]')) { const data = { days: [...el.querySelector
 
   /* ---------- show / render ---------- */
   function showOutput() { $('editor').hidden = true; $('output').style.display = ''; }
+  const hideDocBar = () => { $('docBar').hidden = true; };
   function load(kind, idsOverride) {
     const ids = idsOverride || targetIds(); if (!ids) return;
     setStatus(ids.length + ' student(s) loading… · جارٍ التحميل…');
     loadStudents(ids, kind).then(arr => {
       const incomplete = arr.filter(d => d.missing || d.failed).length;
       const noAr = arr.filter(d => !d.student.arabicName).length;
-      let msg = arr.length + ' student(s) ready — press Print / PDF · جاهز — اضغط Print / PDF';
+      let msg = arr.length + ' student(s) ready — press Print or Download PDF · جاهز — اضغط طباعة أو تنزيل PDF';
       if (incomplete) msg += ` · ⚠ ${incomplete} student(s) with incomplete / F grades · نتائج ناقصة أو راسب`;
       if (kind !== 'transcript' && noAr) msg += ` · ⚠ ${noAr} student(s) without an Arabic name · بدون اسم عربي`;
       setStatus(msg, (incomplete || (kind !== 'transcript' && noAr)) ? 'warn' : 'ok');
@@ -1519,7 +1507,7 @@ if (e.target.closest('[data-save]')) { const data = { days: [...el.querySelector
       LAST_OUT = { kind, ids: arr.map(d => d.student.id) };
       logEvt(kind === 'transcript' ? 'View transcript' : kind === 'certificate' ? 'View certificate' : 'View transcript + certificate', idsText(LAST_OUT.ids));
       const draw = () => { $('output').innerHTML = arr.map(d =>
-        (kind !== 'certificate' ? renderTranscript(d) : '') + (kind !== 'transcript' ? renderCertificate(d) : '')).join(''); fitTitles(); fitPages(); };
+        (kind !== 'certificate' ? renderTranscript(d) : '') + (kind !== 'transcript' ? renderCertificate(d) : '')).join(''); fitTitles(); fitPages(); docBar(); };
       AUTO_LAND = false; draw();
       // portrait is the default; landscape is used only if some course text does not fit the portrait page
       if (false && !LAND && kind !== 'certificate' && [...document.querySelectorAll('#output .page.portrait .sem')].some(s => s.scrollHeight > s.clientHeight + 2)) {
@@ -1541,7 +1529,7 @@ if (e.target.closest('[data-save]')) { const data = { days: [...el.querySelector
     let d; try { d = (await loadStudents([ALL[0].id], 'edit'))[0]; } catch (e) { $('modalRoot').innerHTML = ''; setStatus(e.message, 'err'); return; }
     const sems = d.semesters;
     openModal(`<h3>📋 Paste grades · لصق الدرجات</h3>
-      <div class="note">Copy from Excel (or anywhere) and paste below. <b>First column = Student ID</b>, then one column per course, in the order shown. Empty cells never erase an existing grade. · العمود الأول رقم الطالب ثم عمود لكل مقرر.</div>
+      <div class="note"><span data-l="en">Copy from Excel (or anywhere) and paste below. <b>First column = Student ID</b>, then one column per course, in the order shown. Empty cells never erase an existing grade.</span><span data-l="ar">انسخ من Excel والصق أدناه. العمود الأول رقم الطالب ثم عمود لكل مقرر بالترتيب المعروض. الخلايا الفارغة لا تمسح درجة موجودة.</span></div>
       <div class="rg-grid"><div class="fld"><label>Semester · الفصل</label><select id="pgSem">${sems.map((s, i) => `<option value="${i}">Semester ${esc(s.roman)}</option>`).join('')}</select></div>
         <div class="fld"><label>Course · المقرر</label><select id="pgCrs"></select></div></div>
       <div class="note" id="pgOrder"></div>
@@ -1606,9 +1594,50 @@ if (e.target.closest('[data-save]')) { const data = { days: [...el.querySelector
 
   $('btnPrint').onclick = () => {
     if (!$('output').querySelector('.page')) { setStatus('Press Transcript or Certificate first · اضغط Transcript أو Certificate أولًا', 'err'); return; }
-    if (LAST_OUT) logEvt('Print / PDF (' + LAST_OUT.kind + ')', idsText(LAST_OUT.ids));
+    if (LAST_OUT) logEvt('Print (' + LAST_OUT.kind + ')', idsText(LAST_OUT.ids));
     flashBusy($('btnPrint'), 250, () => window.print());
   };
+
+  /* ---------- Download PDF: one PDF sheet per page on screen, each with its own orientation ---------- */
+  const lib = (name, url) => window[name] ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = url; s.onload = ok; s.onerror = () => no(new Error('PDF library could not be loaded — check the internet connection · تعذر تحميل مكتبة PDF')); document.head.append(s); });
+  $('btnPdf').onclick = async () => {
+    const pages = [...document.querySelectorAll('#output .page')];
+    if (!pages.length) { setStatus('Press Transcript or Certificate first · اضغط السجل أو الشهادة أولًا', 'err'); return; }
+    $('btnPdf').disabled = true; setStatus('Preparing the PDF… · جارٍ تجهيز ملف PDF…');
+    try {
+      await lib('html2canvas', 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+      await lib('jspdf', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+      pages.forEach(p => { p.style.zoom = 1; }); fitTitles();
+      let pdf = null;
+      for (const p of pages) {
+        const canvas = await html2canvas(p, { scale: 2, useCORS: true, backgroundColor: '#fff' });
+        const dir = canvas.width > canvas.height ? 'landscape' : 'portrait';
+        if (!pdf) pdf = new jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: dir }); else pdf.addPage('a4', dir);
+        pdf.addImage(canvas.toDataURL('image/jpeg', .95), 'JPEG', 0, 0, pdf.internal.pageSize.getWidth(), pdf.internal.pageSize.getHeight());
+      }
+      const ids = (LAST_OUT && LAST_OUT.ids) || [];
+      pdf.save((ids.length === 1 ? ids[0].replace(/[^\w-]+/g, '-') : 'awolia-records') + '.pdf');
+      if (LAST_OUT) logEvt('Download PDF (' + LAST_OUT.kind + ')', idsText(ids));
+      setStatus('✔ PDF downloaded · تم تنزيل الملف', 'ok');
+    } catch (e) { setStatus(e.message, 'err'); }
+    finally { $('btnPdf').disabled = false; fitPages(); }
+  };
+
+  /* ---------- Previous / Next below the transcript or certificate ---------- */
+  function docBar() {
+    const bar = $('docBar'), ids = (LAST_OUT && LAST_OUT.ids) || [];
+    const list = filtered(), i = ids.length === 1 ? list.findIndex(x => x.id === ids[0]) : -1;
+    bar.hidden = i < 0 || !$('output').querySelector('.page');
+    if (bar.hidden) return;
+    $('docPrev').disabled = i === 0; $('docNext').disabled = i === list.length - 1;
+  }
+  const docStep = delta => {
+    const list = filtered(), i = list.findIndex(x => x.id === LAST_OUT.ids[0]), n = list[i + delta];
+    if (n) load(LAST_OUT.kind, [n.id]);
+  };
+  $('docPrev').onclick = () => docStep(-1);
+  $('docNext').onclick = () => docStep(1);
+  $('docEdit').onclick = () => openEditor(LAST_OUT.ids[0]);
 
   /* scale pages to fit the screen (printing is not affected) */
   function fitPages() {
@@ -1946,7 +1975,7 @@ if (e.target.closest('[data-save]')) { const data = { days: [...el.querySelector
       const [d] = await loadStudents([id], 'edit');
       ED = { d, dirty: false };
       logEvt('Open grade entry', d.student.id + ' · ' + d.student.name);
-      $('output').style.display = 'none'; $('editor').hidden = false;
+      $('output').style.display = 'none'; $('editor').hidden = false; hideDocBar();
       drawEditor(); setStatus('Grade entry · إدخال الدرجات: ' + d.student.name, 'ok');
       $('editor').scrollIntoView({ behavior:'smooth', block:'start' });
     } catch (e) { setStatus(e.message, 'err'); }
@@ -1994,7 +2023,7 @@ if (e.target.closest('[data-save]')) { const data = { days: [...el.querySelector
     else if (id === 'edHist') { const cs = curSheet(); logModal(SHEET_ID, cs ? cs.label : '', ED.d.student.id); }
     else if (id === 'edPrev') step(-1);
     else if (id === 'edNext') step(1);
-    else if (id === 'edClose') { if (ED && ED.dirty) { setStatus('Unsaved changes — press ✔ Submit first · توجد تغييرات غير محفوظة — اضغط ✔ Submit أولًا', 'err'); return; } $('editor').hidden = true; $('output').style.display = ''; setStatus(''); }
+    else if (id === 'edClose') { if (ED && ED.dirty) { setStatus('Unsaved changes — press ✔ Submit first · توجد تغييرات غير محفوظة — اضغط ✔ Submit أولًا', 'err'); return; } $('editor').hidden = true; $('output').style.display = ''; setStatus(''); docBar(); }
     else if (id === 'edView') { if (ED.dirty && !(await saveEditor())) return; load('transcript', [ED.d.student.id]); }
   });
 
@@ -2156,7 +2185,7 @@ $('suBody').innerHTML = `
   /* the picker shown inside every semester of a batch: choose a course from the library */
   function suLibPick(si, dipB) {
     const pr = dipB ? 'diploma' : 'degree', items = (SU.lib || []).map((x, i) => [x, i]).filter(([x]) => x.program === pr).sort((a, b) => String(a[0].title).localeCompare(String(b[0].title)));
-    if (!items.length) return `<div class="note" style="margin:6px 0">📖 The course library is empty — fill it in the <b>All Courses</b> tab to pick courses from a list. · مكتبة المقررات فارغة.</div>`;
+    if (!items.length) return `<div class="note" style="margin:6px 0">📖 <span data-l="en">The course library is empty — fill it in the <b>All Courses</b> tab to pick courses from a list.</span><span data-l="ar">مكتبة المقررات فارغة — املأها من تبويب «كل المقررات» لتختار منها.</span></div>`;
     return `<div class="lib-pick"><div class="fld"><label>📖 Add from All Courses <span class="arx">إضافة من كل المقررات</span></label><select id="libSel${si}">${items.map(([x, i]) => `<option value="${i}">${esc(x.title)}${x.code ? ' — ' + esc(x.code) : ''} — ${esc(x.cr)}${x.ar ? ' — ' + esc(x.ar) : ''}</option>`).join('')}</select></div><button class="sbtn pri" type="button" data-act="lib-use" data-s="${si}">➕ Add · إضافة</button></div>`;
   }
 
@@ -2167,12 +2196,54 @@ $('suBody').innerHTML = `
     SU.s = b.map((x, i) => ({ roman: x.roman, ar: x.ar, start: (o && o[i] && o[i].start) || x.start, courses: ((o && o[i] && o[i].courses) || x.courses).map(c => [c[0], c[1], c[2], c[3] || '']) }));
     SU.ar0 = {}; SU.s.forEach(s => s.courses.forEach(c => { SU.ar0[String(c[0]).trim().toLowerCase()] = String(c[3] || '').trim(); }));   // Arabic titles as saved — to find the ones you changed
   }
+  /* ---------- whole programme import: Semester, Title, Arabic title, Code, Cr.Hr ---------- */
+  function csvRows(text) {
+    const sep = ((text.split(/\r?\n/)[0] || '').match(/[\t;,]/) || [','])[0], rows = [];
+    let row = [], cell = '', q = false;
+    for (let i = (text.charCodeAt(0) === 0xfeff ? 1 : 0); i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+      else if (c === '"' && !cell) q = true;
+      else if (c === sep) { row.push(cell.trim()); cell = ''; }
+      else if (c === '\n') { row.push(cell.trim()); rows.push(row); row = []; cell = ''; }
+      else if (c !== '\r') cell += c;
+    }
+    row.push(cell.trim()); rows.push(row);
+    return rows.filter(r => r.some(Boolean));
+  }
+  /** -> Map(semester index -> [[title, code, cr, arabic]]); throws on the first bad line */
+  async function courseFile(file, count, max, dip) {
+    const roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'], out = new Map();
+    csvRows(await file.text()).forEach((r, n) => {
+      if (n === 0 && /^sem/i.test(r[0])) return;
+      const s = /^\d+$/.test(r[0]) ? +r[0] : roman.indexOf(r[0].toUpperCase()) + 1;
+      if (!(s >= 1 && s <= count) || !r[1]) throw new Error('Line ' + (n + 1) + ': semester must be 1-' + count + ' and the title is needed · السطر ' + (n + 1) + ': الفصل من 1 إلى ' + count + ' والعنوان مطلوب');
+      const list = out.get(s - 1) || [];
+      if (list.length >= max) throw new Error('Semester ' + s + ': more than ' + max + ' courses · الفصل ' + s + ': أكثر من ' + max + ' مقررًا');
+      list.push([r[1], dip ? '' : (r[3] || ''), r[4] === undefined || r[4] === '' ? (dip ? 100 : 3) : r[4], r[2] || '']);
+      out.set(s - 1, list);
+    });
+    if (!out.size) throw new Error('The file has no courses · الملف لا يحتوي على مقررات');
+    return out;
+  }
+  function courseTemplate(semesters) {
+    const cell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const lines = [['Semester', 'Title', 'Arabic title', 'Code', 'Cr.Hr']];
+    semesters.forEach((s, i) => s.courses.forEach(c => lines.push([i + 1, c[0], c[3] || '', c[1], c[2]])));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.map(l => l.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
+    a.download = 'courses.csv'; a.click();
+  }
+  const courseImportBox = () => `<div class="note"><b>Import all semesters at once · استيراد كل الفصول دفعة واحدة</b><br>CSV columns: Semester, Title, Arabic title, Code, Cr.Hr. Only the semesters in the file are replaced. · أعمدة الملف: الفصل، العنوان، العنوان بالعربية، الرمز، الساعات. تُستبدل الفصول الموجودة في الملف فقط.<br>
+    <input type="file" class="courseFile" accept=".csv,.txt"> <button type="button" class="sbtn courseTpl">⬇ Current list as CSV · القائمة الحالية</button></div>`;
+
   function suPaneCourses() {
     suCoursesInit();
     const dipB = /^diploma/.test(SU.d.type || ''), crMax = dipB ? 100 : 12;
     const others = SHEETS_ALL.filter(x => x.id !== SU.scope);
     return `<div class="hint">Course title, ${dipB ? '' : 'code and '}<b>${dipB ? 'weight' : 'Cr.Hr'}</b> (0 = P/F, no credit; Diploma: weight, default 100) of every semester of this batch ${suOwnBadge('semesters')}. Courses are read from <b>consecutive columns</b> of the spreadsheet starting at the semester's first column — a new course uses the next column, so make sure that column is free.<br><span class="arx">اسم المقرر ورمزه وساعاته المعتمدة (0 = ناجح/راسب بلا ساعات) لكل فصل في هذه الدفعة. تُقرأ المقررات من أعمدة متتالية ابتداءً من العمود الأول للفصل — المقرر الجديد يستخدم العمود التالي فتأكد أنه فارغ.</span></div>
       ${others.length ? `<div class="frow" style="align-items:flex-end;margin-bottom:12px"><div class="fld" style="flex:2"><label>Copy the courses of another batch <span class="arx">نسخ مقررات دفعة أخرى</span></label><select id="suCopySel">${others.map(x => `<option value="${esc(x.id)}">${esc(x.label)}</option>`).join('')}</select></div><button class="sbtn" type="button" data-act="copy-courses">📋 Copy · نسخ</button></div>` : ''}
+      ${courseImportBox()}
       ${SU.s.map((s, si) => `<div class="semcard" data-sem="${si}">
         <div class="frow" style="align-items:center"><h3 style="flex:1">SEMESTER ${esc(s.roman)} <span class="arf">${esc(s.ar)}</span></h3>
           <label style="font-size:12.5px">First column <span class="arx">العمود الأول</span> <input data-k="start" maxlength="3" value="${esc(s.start)}" style="width:62px;text-transform:uppercase;text-align:center"></label></div>
@@ -2208,6 +2279,18 @@ $('suBody').innerHTML = `
   }
 
   $('suBody').addEventListener('input', e => { if (['idPre', 'idSuf', 'idDig'].includes(e.target.id)) idExample(); });
+  $('suBody').addEventListener('click', e => { if (e.target.closest('#suPane .courseTpl') && SU.scope !== 'ALL') { suCollectS(); courseTemplate(SU.s); } });
+  $('suBody').addEventListener('change', async e => {
+    if (!e.target.matches('#suPane .courseFile') || SU.scope === 'ALL') return;
+    suCollectS();
+    const dip = /^diploma/.test(SU.d.type || '');
+    try {
+      const got = await courseFile(e.target.files[0], SU.s.length, dip ? 14 : 14, dip);
+      got.forEach((list, i) => { SU.s[i].courses = list; });
+      suRedrawPane();
+      const m = $('suMsg'); m.className = 'note'; m.style.color = ''; m.textContent = 'Imported. Check the list, then press Submit. · تم الاستيراد. راجع القائمة ثم اضغط إرسال.'; m.scrollIntoView({ block: 'nearest' });
+    } catch (err) { suErr(err.message); e.target.value = ''; }
+  });
   $('suBody').addEventListener('change', e => {
     // "English / العربية" typed or pasted in the English box -> split into the two boxes
     if (e.target.dataset && e.target.dataset.k === 'title') {
@@ -2366,7 +2449,7 @@ $('suBody').innerHTML = `
   const RG = { tab: 'students', sheets: null, cd: null, ctype: 'degree', dobG: '', dobH: '', scale: [] };
   const RG_TABS = [['students', '👩‍🎓 Students <span class="arx">الطلاب</span>']];   // Courses moved to Records Setup
   const rgMsg = (ok, err) => (ok ? `<span class="rg-ok">${esc(ok)}</span>` : '') + (err ? `<span class="rg-err">${esc(err)}</span>` : '');
-  const TITLE_AR = { 'Registrar': 'المسجل', 'Department Head': 'رئيس القسم', 'Dean': 'العميد', 'Teacher': 'معلم', 'Data Entry': 'مدخل بيانات', 'Cashier': 'أمين الصندوق', 'Staff': 'موظف' };
+  const TITLE_AR = { 'Registrar': 'المسجل', 'Department Head': 'رئيس القسم', 'Dean': 'العميد', 'Teacher': 'معلم', 'Data Entry': 'مدخل بيانات', 'Fee collector': 'محصل الرسوم', 'Staff': 'موظف' };
 
   function renderRegister(tab) {
     RG.tab = tab || RG.tab || 'students';
@@ -2497,7 +2580,7 @@ $('suBody').innerHTML = `
         if (/\.csv$|\.txt$/i.test(f.name)) table = csvParse(await f.text());
         else { const X = await loadXlsx(); const wb = X.read(await f.arrayBuffer(), { type: 'array', cellDates: true }); table = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' }); }
         rows = upRows(table);
-        $('upInfo').innerHTML = rows.length ? `<b>${rows.length}</b> student(s) found · تم العثور على ${rows.length} طالبًا — e.g. ${esc((rows[0].first + ' ' + rows[0].middle + ' ' + rows[0].last).trim())}` : '<span class="rg-err">No rows found / the column titles are not recognised · لا توجد صفوف</span>';
+        $('upInfo').innerHTML = rows.length ? `<b>${rows.length}</b> <span data-l="en">student(s) found</span><span data-l="ar">طالبًا تم العثور عليهم</span> — e.g. ${esc((rows[0].first + ' ' + rows[0].middle + ' ' + rows[0].last).trim())}` : '<span class="rg-err">No rows found / the column titles are not recognised · لا توجد صفوف</span>';
         $('upGo').disabled = !rows.length;
       } catch (e) { $('upInfo').innerHTML = `<span class="rg-err">${esc(e.message)}</span>`; }
     };
@@ -2552,6 +2635,7 @@ $('suBody').innerHTML = `
       <div class="note">Up to ${d.max} courses per semester. ${dip ? 'Diploma: marks out of 100%; the last box is the weight (default 100).' : 'Degree: Cr.Hr of every course (0 = Pass/Fail).'} The Arabic title is printed next to the course on the transcript.<br>
         <span class="arx">حتى ${d.max} مقررًا في كل فصل. العنوان العربي يُطبع بجانب المقرر في السجل الأكاديمي.</span></div>
       <div class="note">After Submit this becomes the default for every batch that has no courses of its own (set a batch's own courses by choosing the batch above). Diploma: each semester takes 17 columns (14 course slots + Sum / Average / Rank). · بعد الإرسال يصبح هذا الافتراضي لكل دفعة ليس لها مقررات خاصة. الدبلوم: كل فصل 17 عمودًا.</div>
+      ${courseImportBox()}
       <div class="rc-sem"><h3>Year ${ROMAN[RG.cy - 1]} · Semester ${esc(s.roman)} <span class="arx">${esc(s.ar)}</span> <span class="rc-n">${s.courses.length}/${d.max}</span></h3>
       ${s.courses.map((c, ci) => `<div class="rc-row"><span class="rc-no">${ci + 1}</span>
         <input class="rc-t" data-s="${si}" data-c="${ci}" data-k="0" value="${esc(c[0])}" placeholder="Course title (English)">
@@ -2561,6 +2645,14 @@ $('suBody').innerHTML = `
         <button type="button" class="sbtn dng" data-del="${si}:${ci}">✕</button></div>`).join('')}
       <button type="button" class="sbtn" data-add="${si}" ${s.courses.length >= d.max ? 'disabled' : ''}>➕ Add course <span class="arx">إضافة مقرر</span></button></div>
       <div class="rg-act"><button class="sbtn dng" id="rcReset" type="button">↺ Reset to built-in courses · استعادة المقررات الأصلية</button><button class="btn" id="rcSubmit" type="button">✔ Submit · إرسال</button><span id="rcMsg" class="rg-m">${msg || ''}</span></div></div>`;
+    host.querySelector('.courseTpl').onclick = e => { e.stopPropagation(); courseTemplate(d.semesters); };
+    host.querySelector('.courseFile').onchange = async e => {
+      try {
+        const got = await courseFile(e.target.files[0], d.semesters.length, d.max, dip);
+        got.forEach((list, i) => { d.semesters[i].courses = list; });
+        rgCoursesDraw(host, rgMsg('Imported. Check the list, then press Submit. · تم الاستيراد. راجع القائمة ثم اضغط إرسال.'));
+      } catch (err) { $('rcMsg').innerHTML = rgMsg('', err.message); e.target.value = ''; }
+    };
     $('rcType').onchange = () => { RG.ctype = $('rcType').value; rgCourses(host); };
     $('rcYear').onchange = () => { RG.cy = +$('rcYear').value; RG.cs = 1; rgCoursesDraw(host, ''); };
     $('rcSem').onchange = () => { RG.cs = +$('rcSem').value; rgCoursesDraw(host, ''); };
@@ -2723,6 +2815,7 @@ $('suBody').innerHTML = `
     function build() {
       list.innerHTML = '';
       Array.prototype.forEach.call(sel.options, function (o, i) {
+        if (o.hidden) return;
         var li = document.createElement('li'); li.setAttribute('role', 'option'); li.dataset.i = i;
         li.className = 'cs-item' + (i === sel.selectedIndex ? ' on' : '');
         li.innerHTML = '<span class="cs-chk">✓</span><span class="cs-txt"></span>';
@@ -2748,7 +2841,7 @@ $('suBody').innerHTML = `
     });
     // options added later by code -> rebuild the list (only while it is open) and keep the label in step
     new MutationObserver(function () { if (box.classList.contains('open')) build(); else sync(); })
-      .observe(sel, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['disabled'] });
+      .observe(sel, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['disabled', 'hidden'] });
     live.push({ sel: sel, box: box, sync: sync });
     sync();
   }
@@ -2785,7 +2878,7 @@ $('suBody').innerHTML = `
 (function(){if(window!==top)return;var go=function(){location.href='index.html'};
 document.addEventListener('click',function(e){var t=e.target.closest('[data-pg="home"]');if(t&&e.isTrusted){e.preventDefault();e.stopImmediatePropagation();go()}},true);
 var b=document.createElement('a');b.href='index.html';b.textContent='🏠 Home';b.id='goHome';
-b.style.cssText='position:fixed;left:14px;bottom:14px;z-index:9999;background:#055232;color:#fff;padding:10px 16px;border-radius:999px;font:700 14px system-ui;text-decoration:none;box-shadow:0 4px 14px #0004';
+b.style.cssText='position:fixed;left:14px;bottom:14px;z-index:9999;background:#1d4ed8;color:#fff;padding:10px 16px;border-radius:999px;font:700 14px system-ui;text-decoration:none;box-shadow:0 4px 14px #0004';
 var s=document.createElement('style');s.textContent='@media print{#goHome{display:none!important}}';document.head.appendChild(s);document.body.appendChild(b);
 setInterval(function(){var has=[].some.call(document.querySelectorAll('a[href="index.html"]:not(#goHome),[data-pg="home"]'),function(x){return x.offsetParent});b.style.display=has?'none':''},700)})();
 </script>
